@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Rankings — Chai &amp; Checkmate</title>
+  <meta name="description" content="Live rating-wise rankings of Chai & Checkmate Pakistani Chess Club players across Rapid, Blitz, Bullet, Daily, and Puzzles." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container flex-between">
+        <div>
+          <span class="eyebrow">📊 Rating-Wise Ladder</span>
+          <h1>Community Live Rankings</h1>
+          <p>Explore Chai &amp; Checkmate standings across Overall, Rapid, Blitz, Bullet, Daily, and Puzzles. Connect your Chess.com club slug anytime for live API-synced ratings.</p>
+        </div>
+        <button id="hero-sync-btn" class="btn btn-teal btn-lg">↻ Sync Live Ratings</button>
+      </div>
+    </section>
+
+    <section class="section-compact">
+      <div class="container">
+        <div id="rankings-staff-bar"></div>
+        <div id="rankings-data-notice"></div>
+
+        <!-- Quick KPI Summary -->
+        <div id="rankings-kpis" class="grid-4 mb-4"></div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="pill-tabs" id="cat-tabs" role="tablist" aria-label="Rating category">
+            <button class="pill-tab active" data-cat="overall">Overall</button>
+            <button class="pill-tab" data-cat="rapid">Rapid</button>
+            <button class="pill-tab" data-cat="blitz">Blitz</button>
+            <button class="pill-tab" data-cat="bullet">Bullet</button>
+            <button class="pill-tab" data-cat="daily">Daily</button>
+            <button class="pill-tab" data-cat="puzzles">Puzzles</button>
+          </div>
+
+          <div class="flex-wrap" style="gap:10px; flex:1; justify-content:flex-end;">
+            <select id="tier-filter" class="select" style="width:auto; min-width:175px;" aria-label="Filter by skill tier">
+              <option value="all">All Skill Tiers</option>
+              <option value="Advanced">Advanced (1900+)</option>
+              <option value="Intermediate">Intermediate (1500–1899)</option>
+              <option value="Club">Club (1000–1499)</option>
+              <option value="Beginner">Beginner (&lt; 1000)</option>
+            </select>
+            <div class="search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="player-search" class="input" type="search" placeholder="Search player, city, or role..." />
+            </div>
+          </div>
+        </div>
+
+        <!-- Leaderboard Table -->
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Tier</th>
+                  <th class="sortable" data-sort="overall">Overall ▾</th>
+                  <th class="sortable" data-sort="rapid">Rapid</th>
+                  <th class="sortable" data-sort="blitz">Blitz</th>
+                  <th class="sortable" data-sort="bullet">Bullet</th>
+                  <th class="sortable" data-sort="daily">Daily</th>
+                  <th class="sortable" data-sort="puzzles">Puzzles</th>
+                  <th class="sortable" data-sort="peak">Peak</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody id="rankings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="text-muted mt-3" style="font-size:0.84rem;">
+          <strong>Overall Rating Formula:</strong> Weighted index combining 45% Rapid + 35% Blitz + 20% Bullet (or mean of available ratings). Click any player row for their full profile card and monthly podium breakdown.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, initials, renderDataNotice, openModal, closeModal, toast, openSettingsModal } = window.CCUI;
+      initShell('rankings');
+
+      let activeCat = 'overall';
+      let tierFilter = 'all';
+      let searchQ = '';
+
+      function openPlayerEditor(existing) {
+        const isEdit = !!existing;
+        openModal(`
+          <span class="eyebrow teal">${isEdit ? 'Edit Player' : 'Manual Addition'}</span>
+          <h2 class="mt-2" style="font-size:1.6rem;">${isEdit ? 'Update Player Ranking' : 'Add Player to Rankings'}</h2>
+          <form id="pr-form" class="mt-3">
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="pr-user">Chess.com Username *</label>
+                <div style="display:flex; gap:6px;">
+                  <input id="pr-user" class="input" required value="${escapeHtml(existing?.username || '')}" ${isEdit ? 'readonly' : ''} placeholder="e.g. xCr3p" />
+                  <button type="button" id="pr-fetch-btn" class="btn btn-teal btn-sm" title="Fetch live ratings from Chess.com">Fetch</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pr-name">Display Name *</label>
+                <input id="pr-name" class="input" required value="${escapeHtml(existing?.displayName || '')}" placeholder="e.g. xCr3p" />
+              </div>
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="pr-city">City</label>
+                <input id="pr-city" class="input" value="${escapeHtml(existing?.city || 'Pakistan')}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pr-role">Role</label>
+                <select id="pr-role" class="select">
+                  ${['Member','Collaborator','MOD','Co-Founder'].map(r => `<option ${existing?.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pr-trend">Trend</label>
+                <input id="pr-trend" class="input mono" value="${escapeHtml(existing?.trend || '+0')}" placeholder="+12" />
+              </div>
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group"><label class="form-label" for="pr-rapid">Rapid</label><input id="pr-rapid" type="number" class="input mono" value="${existing?.rapid || 0}" /></div>
+              <div class="form-group"><label class="form-label" for="pr-blitz">Blitz</label><input id="pr-blitz" type="number" class="input mono" value="${existing?.blitz || 0}" /></div>
+              <div class="form-group"><label class="form-label" for="pr-bullet">Bullet</label><input id="pr-bullet" type="number" class="input mono" value="${existing?.bullet || 0}" /></div>
+              <div class="form-group"><label class="form-label" for="pr-daily">Daily</label><input id="pr-daily" type="number" class="input mono" value="${existing?.daily || 0}" /></div>
+              <div class="form-group"><label class="form-label" for="pr-puz">Puzzles</label><input id="pr-puz" type="number" class="input mono" value="${existing?.puzzles || 0}" /></div>
+              <div class="form-group"><label class="form-label" for="pr-peak">Peak</label><input id="pr-peak" type="number" class="input mono" value="${existing?.peak || 0}" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2" style="width:100%;">${isEdit ? 'Save Player Changes' : 'Add Player to Rankings'}</button>
+          </form>
+        `, '620px');
+
+        document.getElementById('pr-fetch-btn').addEventListener('click', async () => {
+          const u = document.getElementById('pr-user').value.trim();
+          if (!u) { toast('Enter a Chess.com username first.'); return; }
+          const btn = document.getElementById('pr-fetch-btn');
+          btn.disabled = true; btn.textContent = '...';
+          try {
+            const cc = await window.CCAuth.syncChessComProfile(u, '__none__');
+            document.getElementById('pr-name').value = document.getElementById('pr-name').value || cc.username;
+            document.getElementById('pr-rapid').value = cc.rapid;
+            document.getElementById('pr-blitz').value = cc.blitz;
+            document.getElementById('pr-bullet').value = cc.bullet;
+            document.getElementById('pr-daily').value = cc.daily;
+            document.getElementById('pr-puz').value = cc.puzzles;
+            document.getElementById('pr-peak').value = cc.peak;
+            toast(`Fetched live Chess.com ratings for ${cc.username}!`);
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            btn.disabled = false; btn.textContent = 'Fetch';
+          }
+        });
+
+        document.getElementById('pr-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          try {
+            const saved = window.CCData.addOrUpdatePlayer({
+              username: document.getElementById('pr-user').value,
+              displayName: document.getElementById('pr-name').value,
+              city: document.getElementById('pr-city').value,
+              role: document.getElementById('pr-role').value,
+              trend: document.getElementById('pr-trend').value,
+              rapid: document.getElementById('pr-rapid').value,
+              blitz: document.getElementById('pr-blitz').value,
+              bullet: document.getElementById('pr-bullet').value,
+              daily: document.getElementById('pr-daily').value,
+              puzzles: document.getElementById('pr-puz').value,
+              peak: document.getElementById('pr-peak').value,
+              verified: true
+            });
+            closeModal();
+            toast(`Saved ${saved.displayName} on Club Rankings!`);
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+      }
+
+      function openPlayerModal(p, podiumMap) {
+        const pm = podiumMap[p.username.toLowerCase()];
+        const tier = window.CCData.getTierLabel(p.overall);
+        const profileUrl = p.isSample
+          ? 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate'
+          : `https://www.chess.com/member/${encodeURIComponent(p.username)}`;
+
+        openModal(`
+          <div class="flex-wrap" style="gap:16px; align-items:center;">
+            <div class="founder-avatar ${p.role === 'MOD' ? 'teal' : ''}">${escapeHtml(initials(p.displayName))}</div>
+            <div>
+              <div class="flex-wrap" style="gap:6px;">
+                <span class="badge ${tier.badge}">${tier.name} Tier</span>
+                ${p.role !== 'Member' ? `<span class="badge badge-espresso">${escapeHtml(p.role)}</span>` : ''}
+                ${p.isSample ? '<span class="badge badge-sample">Sample Row</span>' : '<span class="badge badge-live">Verified / Live</span>'}
+              </div>
+              <h2 class="mt-1" style="font-size:1.9rem;">${escapeHtml(p.displayName)}</h2>
+              <div class="text-muted" style="font-size:0.88rem;">${escapeHtml(p.city)} • ${p.games || 0} tracked games</div>
+            </div>
+          </div>
+
+          <div class="grid-3 mt-4" style="gap:12px;">
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Rapid</div>
+              <div class="mono" style="font-size:1.5rem; font-weight:700; color:var(--teal-700);">${p.rapid || '—'}</div>
+            </div>
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Blitz</div>
+              <div class="mono" style="font-size:1.5rem; font-weight:700; color:var(--amber-700);">${p.blitz || '—'}</div>
+            </div>
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Bullet</div>
+              <div class="mono" style="font-size:1.5rem; font-weight:700; color:var(--espresso-800);">${p.bullet || '—'}</div>
+            </div>
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Daily</div>
+              <div class="mono" style="font-size:1.35rem; font-weight:700;">${p.daily || '—'}</div>
+            </div>
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Puzzles</div>
+              <div class="mono" style="font-size:1.35rem; font-weight:700;">${p.puzzles || '—'}</div>
+            </div>
+            <div class="card" style="padding:14px; text-align:center;">
+              <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase;">Peak Elo</div>
+              <div class="mono" style="font-size:1.35rem; font-weight:700; color:var(--chestnut-600);">${p.peak || '—'}</div>
+            </div>
+          </div>
+
+          ${pm ? `
+            <div class="card mt-3" style="padding:16px; background:var(--espresso-900); color:var(--cream-200); border-color:var(--amber-500);">
+              <div class="flex-between">
+                <strong style="color:var(--amber-300);">Monthly Podium Contribution</strong>
+                <span class="mono" style="font-size:1.15rem; font-weight:700;">${pm.totalPoints} pts</span>
+              </div>
+              <div class="podium-breakdown" style="margin-top:12px;">
+                <div class="podium-cat"><span>Bullet</span><strong>${pm.breakdown.bullet}</strong></div>
+                <div class="podium-cat"><span>Blitz</span><strong>${pm.breakdown.blitz}</strong></div>
+                <div class="podium-cat"><span>Rapid</span><strong>${pm.breakdown.rapid}</strong></div>
+                <div class="podium-cat"><span>960</span><strong>${pm.breakdown.freestyle}</strong></div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex-wrap mt-4" style="justify-content:space-between;">
+            <div class="flex-wrap" style="gap:8px;">
+              ${window.CCAuth && window.CCAuth.isStaff() ? `
+                <button type="button" id="pm-edit-btn" class="btn btn-primary btn-sm">Edit Player</button>
+                <button type="button" id="pm-del-btn" class="btn btn-ghost btn-sm" style="color:var(--danger);">Remove</button>
+              ` : ''}
+            </div>
+            <a href="${profileUrl}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">
+              ${p.isSample ? 'Find Club on Chess.com ↗' : 'View Chess.com Profile ↗'}
+            </a>
+          </div>
+        `, '600px');
+
+        const eb = document.getElementById('pm-edit-btn');
+        if (eb) eb.addEventListener('click', () => openPlayerEditor(p));
+        const db = document.getElementById('pm-del-btn');
+        if (db) db.addEventListener('click', () => {
+          if (!confirm(`Remove "${p.displayName}" from rankings?`)) return;
+          window.CCData.deletePlayer(p.username);
+          closeModal();
+          toast(`Removed ${p.displayName}.`);
+        });
+      }
+
+      function render() {
+        const st = window.CCData.getState();
+        const isStaff = window.CCAuth && window.CCAuth.isStaff();
+        const staffBar = document.getElementById('rankings-staff-bar');
+        staffBar.innerHTML = isStaff ? `
+          <div class="staff-bar">
+            <span><strong>Staff Ranking Controls:</strong> Manually add, edit, or remove players (or click any row to edit/delete).</span>
+            <button type="button" id="btn-add-player" class="btn btn-primary btn-sm">+ Add Player Manually</button>
+          </div>
+        ` : '';
+        const addBtn = document.getElementById('btn-add-player');
+        if (addBtn) addBtn.addEventListener('click', () => openPlayerEditor(null));
+        renderDataNotice(document.getElementById('rankings-data-notice'));
+
+        const podiumList = window.CCData.computeMonthlyPodium();
+        const podiumMap = {};
+        podiumList.forEach(item => { podiumMap[item.username.toLowerCase()] = item; });
+
+        const enriched = st.players.map(p => Object.assign({}, p, {
+          overall: window.CCData.computeOverallRating(p),
+          tier: window.CCData.getTierLabel(window.CCData.computeOverallRating(p)).name
+        }));
+
+        // KPIs
+        const rapidPlayers = enriched.filter(p => p.rapid);
+        const avgRapid = rapidPlayers.length ? Math.round(rapidPlayers.reduce((a, c) => a + c.rapid, 0) / rapidPlayers.length) : 0;
+        const topPlayer = enriched.slice().sort((a, b) => b.overall - a.overall)[0];
+        const topRapid = Math.max(...enriched.map(p => p.rapid || 0), 0);
+
+        document.getElementById('rankings-kpis').innerHTML = `
+          <div class="card" style="padding:18px;">
+            <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;">Ranked Players</div>
+            <div style="font-family:var(--font-display); font-size:2rem; font-weight:800; color:var(--espresso-800);">${enriched.length}</div>
+            <div class="text-muted" style="font-size:0.8rem;">${st.meta.dataMode === 'live' ? 'Synced live' : 'Verified club data'}</div>
+          </div>
+          <div class="card" style="padding:18px;">
+            <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;">Club #1 Overall</div>
+            <div style="font-family:var(--font-display); font-size:1.55rem; font-weight:800; color:var(--amber-700); margin-top:4px;">${topPlayer ? escapeHtml(topPlayer.displayName.replace(' (Sample)', '')) : '—'}</div>
+            <div class="mono text-teal" style="font-size:0.86rem; font-weight:700;">${topPlayer ? topPlayer.overall + ' idx' : ''}</div>
+          </div>
+          <div class="card" style="padding:18px;">
+            <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;">Highest Rapid</div>
+            <div class="mono" style="font-size:2rem; font-weight:700; color:var(--teal-700);">${topRapid || '—'}</div>
+            <div class="text-muted" style="font-size:0.8rem;">Active club peak</div>
+          </div>
+          <div class="card" style="padding:18px;">
+            <div class="text-muted" style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;">Avg Club Rapid</div>
+            <div class="mono" style="font-size:2rem; font-weight:700; color:var(--chestnut-600);">${avgRapid || '—'}</div>
+            <div class="text-muted" style="font-size:0.8rem;">All skill tiers</div>
+          </div>
+        `;
+
+        // Filter & sort
+        const q = searchQ.toLowerCase();
+        const list = enriched
+          .filter(p => tierFilter === 'all' || p.tier === tierFilter)
+          .filter(p => !q || p.displayName.toLowerCase().includes(q) || p.city.toLowerCase().includes(q) || p.role.toLowerCase().includes(q))
+          .sort((a, b) => (b[activeCat] || 0) - (a[activeCat] || 0));
+
+        // Update sort header indicator
+        document.querySelectorAll('.data-table th.sortable').forEach(th => {
+          const base = th.textContent.replace(' ▾', '').trim();
+          th.textContent = th.dataset.sort === activeCat ? `${base} ▾` : base;
+        });
+
+        const tbody = document.getElementById('rankings-tbody');
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:34px; color:var(--ink-muted);">No players match your current filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map((p, idx) => {
+          const rank = idx + 1;
+          const tierObj = window.CCData.getTierLabel(p.overall);
+          const trendStr = String(p.trend || '—');
+          const trendColor = trendStr.startsWith('+') ? 'var(--teal-700)' : trendStr.startsWith('-') ? 'var(--danger)' : 'var(--ink-muted)';
+          const cell = (key) => {
+            const val = p[key] || '—';
+            return key === activeCat
+              ? `<td class="elo-cell"><span class="elo-primary">${val}</span></td>`
+              : `<td class="elo-cell">${val}</td>`;
+          };
+          return `
+            <tr data-user="${escapeHtml(p.username)}" style="cursor:pointer;" title="Click for player card">
+              <td><span class="rank-num ${rank <= 3 ? 'r' + rank : ''}">${rank}</span></td>
+              <td>
+                <div class="player-cell">
+                  <div class="player-avatar">${escapeHtml(initials(p.displayName))}</div>
+                  <div>
+                    <div class="player-name">
+                      ${escapeHtml(p.displayName)}
+                      ${p.role === 'Co-Founder' ? '<span class="badge badge-espresso">Founder</span>' : ''}
+                      ${p.role === 'MOD' ? '<span class="badge badge-teal">MOD</span>' : ''}
+                    </div>
+                    <div class="player-meta">${escapeHtml(p.city)}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge ${tierObj.badge}">${tierObj.name}</span></td>
+              ${cell('overall')}
+              ${cell('rapid')}
+              ${cell('blitz')}
+              ${cell('bullet')}
+              ${cell('daily')}
+              ${cell('puzzles')}
+              ${cell('peak')}
+              <td class="mono" style="font-weight:700; font-size:0.84rem; color:${trendColor};">${escapeHtml(trendStr)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-user]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const found = enriched.find(p => p.username === tr.dataset.user);
+            if (found) openPlayerModal(found, podiumMap);
+          });
+        });
+      }
+
+      document.getElementById('cat-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-tab');
+        if (!btn) return;
+        activeCat = btn.dataset.cat;
+        document.querySelectorAll('#cat-tabs .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+        render();
+      });
+
+      document.querySelectorAll('.data-table th.sortable').forEach(th => {
+        th.addEventListener('click', () => {
+          activeCat = th.dataset.sort;
+          document.querySelectorAll('#cat-tabs .pill-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === activeCat));
+          render();
+        });
+      });
+
+      document.getElementById('tier-filter').addEventListener('change', (e) => {
+        tierFilter = e.target.value;
+        render();
+      });
+
+      document.getElementById('player-search').addEventListener('input', (e) => {
+        searchQ = e.target.value;
+        render();
+      });
+
+      document.getElementById('hero-sync-btn').addEventListener('click', openSettingsModal);
+
+      render();
+      window.addEventListener('cc:data-updated', render);
+      window.addEventListener('cc:auth-changed', render);
+    })();
+  </script>
+</body>
+</html>

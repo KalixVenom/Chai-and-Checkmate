@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Puzzles Arena — Chai &amp; Checkmate</title>
+  <meta name="description" content="Solve 28 verified interactive chess puzzles across Tactics, Traps, Openings, Middlegames, Checkmates, Endgames, and Strategy on Chai & Checkmate." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero" style="padding-bottom:28px;">
+      <div class="container flex-between">
+        <div>
+          <span class="eyebrow amber">🧩 Interactive Training</span>
+          <h1>Chess Puzzles Across Every Aspect</h1>
+          <p>Sharpen your calculation across <strong>Tactics</strong>, <strong>Traps</strong>, <strong>Openings</strong>, <strong>Middlegames</strong>, <strong>Checkmates</strong>, <strong>Endgames</strong>, and <strong>Strategy</strong>. Click or drag pieces directly on the board!</p>
+        </div>
+        <div class="flex-wrap" style="gap:10px;">
+          <div class="card" style="padding:10px 16px; display:flex; gap:18px; align-items:center;">
+            <div>
+              <div class="text-muted" style="font-size:0.68rem; font-weight:800; text-transform:uppercase;">Solved</div>
+              <div class="mono text-teal" style="font-size:1.25rem; font-weight:700;" id="stat-solved">0/28</div>
+            </div>
+            <div style="width:1px; height:32px; background:var(--border-light);"></div>
+            <div>
+              <div class="text-muted" style="font-size:0.68rem; font-weight:800; text-transform:uppercase;">Streak</div>
+              <div class="mono text-amber" style="font-size:1.25rem; font-weight:700;" id="stat-streak">0 🔥</div>
+            </div>
+            <div style="width:1px; height:32px; background:var(--border-light);"></div>
+            <div>
+              <div class="text-muted" style="font-size:0.68rem; font-weight:800; text-transform:uppercase;">Best</div>
+              <div class="mono" style="font-size:1.25rem; font-weight:700;" id="stat-best">0</div>
+            </div>
+          </div>
+          <button id="btn-mute" class="btn btn-outline btn-sm" title="Toggle chess sound effects">🔊 Sound On</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-compact">
+      <div class="container">
+        <div id="puzzles-staff-bar"></div>
+        <!-- Category & Difficulty Filters -->
+        <div class="toolbar">
+          <div class="pill-tabs" id="puzzle-cat-tabs" role="tablist" aria-label="Puzzle aspect filter">
+            <button class="pill-tab active" data-cat="All">All (28)</button>
+            <button class="pill-tab" data-cat="Tactics">Tactics</button>
+            <button class="pill-tab" data-cat="Traps">Traps</button>
+            <button class="pill-tab" data-cat="Openings">Openings</button>
+            <button class="pill-tab" data-cat="Middlegames">Middlegames</button>
+            <button class="pill-tab" data-cat="Checkmate">Checkmate</button>
+            <button class="pill-tab" data-cat="Endgames">Endgames</button>
+            <button class="pill-tab" data-cat="Strategy">Strategy</button>
+          </div>
+          <select id="puzzle-diff-filter" class="select" style="width:auto; min-width:165px;" aria-label="Filter by difficulty">
+            <option value="All">All Difficulties</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+
+        <!-- 3-Column Arena -->
+        <div class="puzzles-layout">
+          <!-- Left: Queue -->
+          <aside class="puzzle-list-panel" aria-label="Puzzle queue">
+            <div class="flex-between">
+              <strong style="font-size:0.86rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--espresso-800);">Puzzle Queue</strong>
+              <span class="badge badge-teal" id="queue-count">28</span>
+            </div>
+            <div class="puzzle-list-scroll" id="puzzle-list"></div>
+          </aside>
+
+          <!-- Center: Playable Board -->
+          <div class="board-stage">
+            <div class="board-frame">
+              <div class="board-player-strip">
+                <span id="top-player-label">Black Side</span>
+                <span class="mono" id="puzzle-rating-pill" style="color:var(--amber-300);">Rating 880</span>
+              </div>
+
+              <div class="chessboard" id="chessboard" role="application" aria-label="Interactive chess puzzle board"></div>
+
+              <div class="board-player-strip bottom">
+                <span id="bottom-player-label">White Side</span>
+                <span id="turn-badge" class="badge" style="background:rgba(250,235,204,0.14); color:var(--cream-200); border-color:rgba(250,235,204,0.3);">White to move</span>
+              </div>
+            </div>
+
+            <div class="board-controls">
+              <button id="btn-prev" class="btn btn-outline btn-sm">← Prev</button>
+              <button id="btn-hint" class="btn btn-amber btn-sm">💡 Hint</button>
+              <button id="btn-retry" class="btn btn-ghost btn-sm">↻ Reset</button>
+              <button id="btn-flip" class="btn btn-ghost btn-sm">⇅ Flip</button>
+              <button id="btn-solution" class="btn btn-outline btn-sm">Reveal Solution</button>
+              <button id="btn-next" class="btn btn-primary btn-sm">Next →</button>
+            </div>
+          </div>
+
+          <!-- Right: Briefing & Moves -->
+          <aside class="card" style="padding:20px;">
+            <div class="flex-wrap" style="gap:6px;" id="brief-badges"></div>
+            <h2 class="mt-2" id="brief-title" style="font-size:1.45rem;"></h2>
+            <div class="text-teal mt-1" id="brief-theme" style="font-size:0.84rem; font-weight:700;"></div>
+            <p class="mt-2" id="brief-prompt" style="font-size:0.93rem; color:var(--ink-secondary);"></p>
+
+            <div id="puzzle-status" class="puzzle-status-banner">Find the best move on the board.</div>
+
+            <div id="hint-box" style="display:none; padding:10px 12px; border-radius:var(--radius-sm); background:rgba(211,138,55,0.14); border:1px solid var(--border-gold); font-size:0.86rem; color:var(--espresso-800); margin-bottom:12px;"></div>
+
+            <div style="border-top:1px solid var(--border-light); padding-top:12px; margin-top:6px;">
+              <strong style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-muted);">Moves Played</strong>
+              <div id="moves-list" class="flex-wrap mt-2" style="gap:6px; min-height:28px;"></div>
+            </div>
+
+            <div id="explanation-box" style="display:none; margin-top:14px; padding:14px; border-radius:var(--radius-sm); background:var(--success-bg); border:1.5px solid var(--teal-500); font-size:0.88rem; color:var(--espresso-800);">
+              <strong style="color:var(--teal-700); display:block; margin-bottom:4px;">Coach Breakdown</strong>
+              <span id="explanation-text"></span>
+            </div>
+
+            <div class="mt-3" style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--ink-muted);">
+              <span>Click or drag-and-drop</span>
+              <button id="btn-reset-progress" style="text-decoration:underline; color:var(--ink-muted); font-size:0.78rem;">Clear saved progress</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/sounds.js"></script>
+  <script src="assets/js/chess-core.js"></script>
+  <script src="assets/js/puzzles-data.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, toast, openModal, closeModal } = window.CCUI;
+      const C = window.CCChess;
+      const S = window.CCSounds;
+      let ALL_PUZZLES = window.CCData.getAllPuzzles();
+
+      initShell('puzzles');
+
+      const PROGRESS_KEY = 'cc_puzzle_progress_v1';
+      let progress = { solved: {}, streak: 0, best: 0 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+        if (saved && typeof saved === 'object') progress = Object.assign(progress, saved);
+      } catch (_) {}
+
+      function saveProgress() {
+        try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (_) {}
+        document.getElementById('stat-solved').textContent = `${Object.keys(progress.solved).length}/${ALL_PUZZLES.length}`;
+        document.getElementById('stat-streak').textContent = `${progress.streak} 🔥`;
+        document.getElementById('stat-best').textContent = `${progress.best}`;
+      }
+
+      let catFilter = 'All';
+      let diffFilter = 'All';
+      let filtered = ALL_PUZZLES.slice();
+      let currentPuzzle = filtered[0];
+
+      // Board state
+      let state = null;
+      let flipped = false;
+      let selectedSq = null;
+      let legalForSelected = [];
+      let lastMove = null;
+      let hintSq = null;
+      let stepIdx = 0;
+      let movesSAN = [];
+      let locked = false; // waiting for opponent reply / solved / animating
+      let madeMistake = false;
+      let replyTimer = null;
+      let dragFromSq = null;
+
+      function updateMuteBtn() {
+        const btn = document.getElementById('btn-mute');
+        btn.textContent = S.isMuted() ? '🔇 Muted' : '🔊 Sound On';
+      }
+
+      function applyFilters() {
+        filtered = ALL_PUZZLES.filter(p =>
+          (catFilter === 'All' || p.category === catFilter) &&
+          (diffFilter === 'All' || p.difficulty === diffFilter)
+        );
+        document.getElementById('queue-count').textContent = filtered.length;
+        renderQueue();
+        if (filtered.length && !filtered.some(p => p.id === currentPuzzle?.id)) {
+          loadPuzzle(filtered[0].id);
+        }
+      }
+
+      function renderQueue() {
+        const list = document.getElementById('puzzle-list');
+        if (!filtered.length) {
+          list.innerHTML = `<p class="text-muted" style="font-size:0.86rem; padding:12px;">No puzzles match this filter.</p>`;
+          return;
+        }
+        list.innerHTML = filtered.map(p => {
+          const isSolved = !!progress.solved[p.id];
+          const isActive = currentPuzzle && currentPuzzle.id === p.id;
+          return `
+            <button type="button" class="puzzle-item ${isActive ? 'active' : ''} ${isSolved ? 'solved' : ''}" data-pid="${escapeHtml(p.id)}">
+              <div class="puzzle-item-top">
+                <span>${escapeHtml(p.category)} • ${p.rating}</span>
+                <span>${isSolved ? '✔' : p.difficulty[0]}</span>
+              </div>
+              <div class="puzzle-item-title">${escapeHtml(p.title)}</div>
+            </button>
+          `;
+        }).join('');
+        list.querySelectorAll('.puzzle-item').forEach(btn => {
+          btn.addEventListener('click', () => loadPuzzle(btn.dataset.pid));
+        });
+      }
+
+      function setStatus(msg, cls = '') {
+        const el = document.getElementById('puzzle-status');
+        el.className = 'puzzle-status-banner' + (cls ? ' ' + cls : '');
+        el.textContent = msg;
+      }
+
+      function renderMoves() {
+        const el = document.getElementById('moves-list');
+        if (!movesSAN.length) {
+          el.innerHTML = `<span class="text-muted" style="font-size:0.82rem;">No moves yet.</span>`;
+          return;
+        }
+        el.innerHTML = movesSAN.map((san, idx) =>
+          `<span class="code-pill" style="${idx % 2 === 0 ? 'background:var(--espresso-800); color:var(--cream-200); border-color:var(--espresso-800);' : ''}">${idx % 2 === 0 ? (Math.floor(idx / 2) + 1) + '.' : ''} ${escapeHtml(san)}</span>`
+        ).join('');
+      }
+
+      function loadPuzzle(id) {
+        if (replyTimer) { clearTimeout(replyTimer); replyTimer = null; }
+        const p = ALL_PUZZLES.find(x => x.id === id);
+        if (!p) return;
+        currentPuzzle = p;
+        state = C.parseFEN(p.fen);
+        flipped = state.turn === 'b';
+        selectedSq = null;
+        legalForSelected = [];
+        lastMove = null;
+        hintSq = null;
+        stepIdx = 0;
+        movesSAN = [];
+        locked = false;
+        madeMistake = false;
+
+        document.getElementById('brief-badges').innerHTML = `
+          <span class="badge badge-teal">${escapeHtml(p.category)}</span>
+          <span class="badge ${p.difficulty === 'Advanced' ? 'badge-espresso' : p.difficulty === 'Intermediate' ? 'badge-amber' : 'badge-sample'}">${escapeHtml(p.difficulty)}</span>
+          ${progress.solved[p.id] ? '<span class="badge badge-live">✔ Solved</span>' : ''}
+        `;
+        document.getElementById('brief-title').textContent = p.title;
+        document.getElementById('brief-theme').textContent = `Theme: ${p.theme} • Est. ${p.rating}`;
+        document.getElementById('brief-prompt').textContent = p.prompt;
+        document.getElementById('puzzle-rating-pill').textContent = `Est. ${p.rating}`;
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('explanation-box').style.display = 'none';
+        document.getElementById('explanation-text').textContent = p.explanation;
+        setStatus(`${state.turn === 'w' ? 'White' : 'Black'} to move — find the best continuation!`);
+        renderMoves();
+        renderQueue();
+        renderBoard();
+      }
+
+      function renderBoard() {
+        const boardEl = document.getElementById('chessboard');
+        const playerTurnColor = state.turn;
+        const inChk = C.inCheck(state, playerTurnColor);
+        const kingPos = inChk ? C.findKing(state, playerTurnColor) : null;
+        const kingSq = kingPos ? C.rcToSq(kingPos[0], kingPos[1]) : null;
+
+        document.getElementById('top-player-label').textContent = flipped ? 'White Pieces' : 'Black Pieces';
+        document.getElementById('bottom-player-label').textContent = flipped ? 'Black Pieces (You)' : 'White Pieces (You)';
+        const tb = document.getElementById('turn-badge');
+        if (C.isCheckmate(state)) {
+          tb.textContent = 'Checkmate!';
+          tb.style.background = 'var(--teal-500)';
+          tb.style.color = '#fff';
+        } else {
+          tb.textContent = state.turn === 'w' ? 'White to move' : 'Black to move';
+          tb.style.background = state.turn === 'w' ? 'rgba(250,235,204,0.9)' : 'rgba(43,16,11,0.75)';
+          tb.style.color = state.turn === 'w' ? '#36150D' : '#FAEBCC';
+        }
+
+        const legalMap = {};
+        legalForSelected.forEach(m => { legalMap[m.to] = m; });
+
+        let html = '';
+        for (let rIdx = 0; rIdx < 8; rIdx++) {
+          for (let fIdx = 0; fIdx < 8; fIdx++) {
+            const r = flipped ? 7 - rIdx : rIdx;
+            const f = flipped ? 7 - fIdx : fIdx;
+            const sq = C.rcToSq(r, f);
+            const piece = state.board[r][f];
+            const isLight = (r + f) % 2 === 0;
+            const classes = ['sq', isLight ? 'light' : 'dark'];
+            if (lastMove && (lastMove.from === sq || lastMove.to === sq)) classes.push('last-move');
+            if (selectedSq === sq) classes.push('selected');
+            if (hintSq === sq) classes.push('hint-sq');
+            if (kingSq === sq) classes.push('in-check');
+            if (legalMap[sq]) classes.push(piece || legalMap[sq].ep ? 'legal-capture' : 'legal-empty');
+
+            const coordRank = fIdx === 0 ? `<span class="coord-rank">${8 - r}</span>` : '';
+            const coordFile = rIdx === 7 ? `<span class="coord-file">${C.FILES[f]}</span>` : '';
+            const pieceMarkup = piece
+              ? `<div draggable="${!locked && C.colorOf(piece) === state.turn}" data-piece-sq="${sq}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${C.pieceSVG(piece)}</div>`
+              : '';
+
+            html += `<div class="${classes.join(' ')}" data-sq="${sq}">${coordRank}${coordFile}${pieceMarkup}</div>`;
+          }
+        }
+        boardEl.innerHTML = html;
+
+        // Bind clicks & drag-and-drop
+        boardEl.querySelectorAll('.sq').forEach(sqEl => {
+          const sq = sqEl.dataset.sq;
+          sqEl.addEventListener('click', () => handleSquareClick(sq));
+          sqEl.addEventListener('dragover', (e) => {
+            if (!locked && dragFromSq) { e.preventDefault(); sqEl.classList.add('drag-over'); }
+          });
+          sqEl.addEventListener('dragleave', () => sqEl.classList.remove('drag-over'));
+          sqEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            sqEl.classList.remove('drag-over');
+            if (!locked && dragFromSq && dragFromSq !== sq) {
+              attemptMove(dragFromSq, sq);
+            }
+            dragFromSq = null;
+          });
+        });
+
+        boardEl.querySelectorAll('[data-piece-sq]').forEach(el => {
+          el.addEventListener('dragstart', (e) => {
+            if (locked) { e.preventDefault(); return; }
+            dragFromSq = el.dataset.pieceSq;
+            selectedSq = dragFromSq;
+            legalForSelected = C.legalMoves(state, dragFromSq);
+            try { e.dataTransfer.setData('text/plain', dragFromSq); } catch (_) {}
+          });
+        });
+      }
+
+      function handleSquareClick(sq) {
+        if (locked) return;
+        const [r, f] = C.sqToRC(sq);
+        const piece = state.board[r][f];
+
+        if (selectedSq) {
+          if (selectedSq === sq) {
+            selectedSq = null;
+            legalForSelected = [];
+            renderBoard();
+            return;
+          }
+          const matching = legalForSelected.filter(m => m.to === sq);
+          if (matching.length) {
+            attemptMove(selectedSq, sq);
+            return;
+          }
+        }
+
+        if (piece && C.colorOf(piece) === state.turn) {
+          selectedSq = sq;
+          legalForSelected = C.legalMoves(state, sq);
+          renderBoard();
+        } else {
+          selectedSq = null;
+          legalForSelected = [];
+          renderBoard();
+        }
+      }
+
+      function showPromoPicker(from, to, color) {
+        const frame = document.querySelector('.chessboard');
+        const overlay = document.createElement('div');
+        overlay.className = 'promo-overlay';
+        const choices = ['q', 'r', 'b', 'n'];
+        overlay.innerHTML = `
+          <div class="promo-box">
+            <strong style="font-size:0.9rem; color:var(--espresso-800);">Choose Promotion Piece</strong>
+            <div class="promo-choices">
+              ${choices.map(c => {
+                const ch = color === 'w' ? c.toUpperCase() : c;
+                return `<button type="button" class="promo-btn" data-promo="${c}">${C.pieceSVG(ch)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        overlay.querySelectorAll('.promo-btn').forEach(b => {
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            overlay.remove();
+            executeMove(from, to, b.dataset.promo);
+          });
+        });
+        frame.appendChild(overlay);
+      }
+
+      function attemptMove(from, to) {
+        const candidates = C.legalMoves(state, from).filter(m => m.to === to);
+        if (!candidates.length) {
+          selectedSq = null;
+          legalForSelected = [];
+          renderBoard();
+          return;
+        }
+        if (candidates.some(m => m.promo)) {
+          showPromoPicker(from, to, state.turn);
+          return;
+        }
+        executeMove(from, to);
+      }
+
+      function executeMove(from, to, promo) {
+        const uci = from + to + (promo || '');
+        const expected = currentPuzzle.solution[stepIdx];
+
+        const res = C.applyUCI(state, uci);
+        if (!res) return;
+
+        // Allow alternate instant checkmate as valid solve on Mate puzzles!
+        const altMate = C.isCheckmate(res.state);
+
+        if (uci !== expected && !altMate) {
+          S.wrong();
+          madeMistake = true;
+          progress.streak = 0;
+          saveProgress();
+          selectedSq = null;
+          legalForSelected = [];
+          setStatus(`Not quite — ${res.san} isn’t the sharpest move here. Try again!`, 'wrong');
+          renderBoard();
+          return;
+        }
+
+        // Move is correct!
+        const wasCapture = res.move.capture;
+        state = res.state;
+        lastMove = { from, to };
+        selectedSq = null;
+        legalForSelected = [];
+        hintSq = null;
+        movesSAN.push(res.san);
+        renderMoves();
+
+        if (C.isCheckmate(state)) S.solve();
+        else if (C.inCheck(state, state.turn)) S.check();
+        else if (wasCapture) S.capture();
+        else S.move();
+
+        stepIdx += 1;
+
+        if (altMate || stepIdx >= currentPuzzle.solution.length) {
+          finishSolved(res.san);
+          return;
+        }
+
+        setStatus(`✔ ${res.san} is strong! Waiting for opponent reply...`, 'correct');
+        locked = true;
+        renderBoard();
+
+        // Play automatic opponent reply
+        replyTimer = setTimeout(() => {
+          const replyUCI = currentPuzzle.solution[stepIdx];
+          const reply = C.applyUCI(state, replyUCI);
+          if (!reply) { locked = false; finishSolved(res.san); return; }
+          state = reply.state;
+          lastMove = { from: replyUCI.slice(0, 2), to: replyUCI.slice(2, 4) };
+          movesSAN.push(reply.san);
+          stepIdx += 1;
+          renderMoves();
+          if (C.inCheck(state, state.turn)) S.check();
+          else if (reply.move.capture) S.capture();
+          else S.move();
+          locked = false;
+          setStatus(`Opponent played ${reply.san}. Keep calculating!`, 'correct');
+          renderBoard();
+        }, 420);
+      }
+
+      function finishSolved(lastSan) {
+        locked = true;
+        S.solve();
+        if (!progress.solved[currentPuzzle.id]) {
+          progress.solved[currentPuzzle.id] = true;
+          if (!madeMistake) {
+            progress.streak += 1;
+            if (progress.streak > progress.best) progress.best = progress.streak;
+          }
+          saveProgress();
+        }
+        setStatus(`🎉 Solved with ${lastSan}! Brilliant chess.`, 'solved');
+        document.getElementById('explanation-box').style.display = 'block';
+        renderQueue();
+        renderBoard();
+      }
+
+      // Controls
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (locked) return;
+        const expected = currentPuzzle.solution[stepIdx];
+        if (!expected) return;
+        hintSq = expected.slice(0, 2);
+        const hb = document.getElementById('hint-box');
+        hb.style.display = 'block';
+        hb.textContent = `💡 Hint: ${currentPuzzle.hint} (Look at the highlighted piece on ${hintSq.toUpperCase()}!)`;
+        renderBoard();
+      });
+
+      document.getElementById('btn-retry').addEventListener('click', () => loadPuzzle(currentPuzzle.id));
+      document.getElementById('btn-flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
+
+      document.getElementById('btn-solution').addEventListener('click', () => {
+        if (replyTimer) { clearTimeout(replyTimer); replyTimer = null; }
+        state = C.parseFEN(currentPuzzle.fen);
+        movesSAN = [];
+        let delay = 0;
+        locked = true;
+        const sol = currentPuzzle.solution.slice();
+        setStatus('Playing official solution...', 'correct');
+        renderBoard();
+        sol.forEach((uci, idx) => {
+          setTimeout(() => {
+            const res = C.applyUCI(state, uci);
+            if (!res) return;
+            state = res.state;
+            lastMove = { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+            movesSAN.push(res.san);
+            renderMoves();
+            if (C.isCheckmate(state)) S.solve();
+            else if (C.inCheck(state, state.turn)) S.check();
+            else if (res.move.capture) S.capture();
+            else S.move();
+            renderBoard();
+            if (idx === sol.length - 1) {
+              setStatus('Solution revealed — hit Reset to try it yourself!', 'solved');
+              document.getElementById('explanation-box').style.display = 'block';
+            }
+          }, delay + 320);
+          delay += 680;
+        });
+      });
+
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        const i = filtered.findIndex(p => p.id === currentPuzzle.id);
+        const nextIdx = i <= 0 ? filtered.length - 1 : i - 1;
+        if (filtered[nextIdx]) loadPuzzle(filtered[nextIdx].id);
+      });
+
+      document.getElementById('btn-next').addEventListener('click', () => {
+        const i = filtered.findIndex(p => p.id === currentPuzzle.id);
+        const nextIdx = (i + 1) % filtered.length;
+        if (filtered[nextIdx]) loadPuzzle(filtered[nextIdx].id);
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        S.toggleMute();
+        updateMuteBtn();
+      });
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        progress = { solved: {}, streak: 0, best: 0 };
+        saveProgress();
+        renderQueue();
+        toast('Puzzle progress cleared.');
+      });
+
+      document.getElementById('puzzle-cat-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-tab');
+        if (!btn) return;
+        catFilter = btn.dataset.cat;
+        document.querySelectorAll('#puzzle-cat-tabs .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+        applyFilters();
+      });
+
+      document.getElementById('puzzle-diff-filter').addEventListener('change', (e) => {
+        diffFilter = e.target.value;
+        applyFilters();
+      });
+
+      function renderStaffBar() {
+        const canAdd = window.CCAuth && window.CCAuth.isContributor();
+        const isStaff = window.CCAuth && window.CCAuth.isStaff();
+        const bar = document.getElementById('puzzles-staff-bar');
+        bar.innerHTML = canAdd ? `
+          <div class="staff-bar">
+            <span><strong>${isStaff ? 'Staff' : 'Collaborator'} Puzzle Controls:</strong> Add custom club puzzles (FEN &amp; UCI solution lines are validated live by our chess engine!).</span>
+            <div class="flex-wrap" style="gap:8px;">
+              <button type="button" id="btn-add-puzzle" class="btn btn-primary btn-sm">+ Add Puzzle Manually</button>
+              ${isStaff && currentPuzzle ? `<button type="button" id="btn-del-puzzle" class="btn btn-ghost btn-sm" style="color:var(--danger);">Delete Current</button>` : ''}
+            </div>
+          </div>
+        ` : '';
+        const addBtn = document.getElementById('btn-add-puzzle');
+        if (addBtn) addBtn.addEventListener('click', openAddPuzzleModal);
+        const delBtn = document.getElementById('btn-del-puzzle');
+        if (delBtn) delBtn.addEventListener('click', () => {
+          if (!currentPuzzle || !confirm(`Delete puzzle "${currentPuzzle.title}"?`)) return;
+          window.CCData.deletePuzzle(currentPuzzle.id);
+          refreshLibrary();
+          toast('Puzzle removed.');
+        });
+      }
+
+      function refreshLibrary(selectId) {
+        ALL_PUZZLES = window.CCData.getAllPuzzles();
+        const allTab = document.querySelector('#puzzle-cat-tabs .pill-tab[data-cat="All"]');
+        if (allTab) allTab.textContent = `All (${ALL_PUZZLES.length})`;
+        saveProgress();
+        applyFilters();
+        if (selectId) loadPuzzle(selectId);
+        else if (filtered.length) loadPuzzle(filtered[0].id);
+        renderStaffBar();
+      }
+
+      function openAddPuzzleModal() {
+        openModal(`
+          <span class="eyebrow amber">Engine-Verified Addition</span>
+          <h2 class="mt-2" style="font-size:1.6rem;">Add Custom Club Puzzle</h2>
+          <form id="np-form" class="mt-3">
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="np-title">Title *</label>
+                <input id="np-title" class="input" required placeholder="e.g. Back-Rank Fork" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="np-theme">Theme</label>
+                <input id="np-theme" class="input" placeholder="e.g. Pin / Deflection" />
+              </div>
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="np-cat">Aspect / Category</label>
+                <select id="np-cat" class="select">
+                  ${['Tactics','Traps','Openings','Middlegames','Checkmate','Endgames','Strategy'].map(c => `<option>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="np-diff">Difficulty</label>
+                <select id="np-diff" class="select">
+                  <option>Beginner</option><option selected>Intermediate</option><option>Advanced</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="np-rat">Est. Rating</label>
+                <input id="np-rat" type="number" class="input mono" value="1250" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="np-fen">Position FEN *</label>
+              <input id="np-fen" class="input mono" required placeholder="6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="np-sol">Solution UCI Moves (space-separated, alternating player/reply) *</label>
+              <input id="np-sol" class="input mono" required placeholder="e.g. a1a8  OR  d3h7 g8h7 d1d8" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="np-prompt">Prompt</label>
+              <input id="np-prompt" class="input" placeholder="Find the winning continuation!" />
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group"><label class="form-label" for="np-hint">Hint</label><input id="np-hint" class="input" placeholder="Look at forcing checks..." /></div>
+              <div class="form-group"><label class="form-label" for="np-exp">Coach Explanation</label><input id="np-exp" class="input" placeholder="Why this move wins..." /></div>
+            </div>
+            <div id="np-err" style="color:var(--danger); font-size:0.84rem; font-weight:700; min-height:18px;"></div>
+            <button type="submit" class="btn btn-teal mt-2" style="width:100%;">Validate &amp; Add Puzzle</button>
+          </form>
+        `, '640px');
+        document.getElementById('np-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('np-err');
+          errEl.textContent = '';
+          const fen = document.getElementById('np-fen').value.trim();
+          const sol = document.getElementById('np-sol').value.trim().split(/[\s,]+/).filter(Boolean).map(s => s.toLowerCase());
+          // Live legality check against CCChess!
+          let s;
+          try {
+            s = C.parseFEN(fen);
+            if (!C.findKing(s, 'w') || !C.findKing(s, 'b')) throw new Error('FEN must contain both a White king and a Black king.');
+            for (let i = 0; i < sol.length; i++) {
+              const r = C.applyUCI(s, sol[i]);
+              if (!r) throw new Error(`Illegal UCI move at step ${i + 1}: "${sol[i]}".`);
+              s = r.state;
+            }
+          } catch (err) {
+            errEl.textContent = 'Engine check failed: ' + err.message;
+            return;
+          }
+          const created = window.CCData.addOrUpdatePuzzle({
+            title: document.getElementById('np-title').value,
+            theme: document.getElementById('np-theme').value,
+            category: document.getElementById('np-cat').value,
+            difficulty: document.getElementById('np-diff').value,
+            rating: document.getElementById('np-rat').value,
+            fen,
+            solution: sol,
+            prompt: document.getElementById('np-prompt').value,
+            hint: document.getElementById('np-hint').value,
+            explanation: document.getElementById('np-exp').value,
+            addedBy: window.CCAuth.getCurrentUser()?.displayName || 'Club Staff'
+          });
+          closeModal();
+          refreshLibrary(created.id);
+          toast(`Puzzle "${created.title}" validated & added!`);
+        });
+      }
+
+      updateMuteBtn();
+      saveProgress();
+      if (ALL_PUZZLES.length) loadPuzzle(ALL_PUZZLES[0].id);
+      renderStaffBar();
+      window.addEventListener('cc:auth-changed', renderStaffBar);
+    })();
+  </script>
+</body>
+</html>

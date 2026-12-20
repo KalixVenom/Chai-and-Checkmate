@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tournaments &amp; Monthly Podium — Chai &amp; Checkmate</title>
+  <meta name="description" content="Daily, monthly, and occasional tournaments hosted by Chai & Checkmate across Bullet, Blitz, Rapid, and Freestyle — plus full standings and the Monthly Podium race." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow amber">⚔️ Events &amp; Results</span>
+        <h1>Tournaments &amp; Monthly Podium</h1>
+        <p>Daily nightly arenas, special occasional cups, and monthly flagship championships across <strong>Bullet</strong>, <strong>Blitz</strong>, <strong>Rapid</strong>, and <strong>Freestyle (Chess960)</strong> — all feeding one unified monthly leaderboard.</p>
+      </div>
+    </section>
+
+    <!-- MONTHLY PODIUM HERO STAGE -->
+    <section class="section section-dark" id="podium">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow light">🏆 All-Format Monthly Podium</span>
+            <h2 id="tourn-podium-title">Best 3 Players Across All Categories</h2>
+            <p>Points accumulate from every completed Bullet, Blitz, Rapid, and Freestyle tournament held this month.</p>
+          </div>
+          <div class="card-dark" style="padding:14px 18px; font-size:0.82rem; max-width:360px;">
+            <strong style="color:var(--amber-300); display:block; margin-bottom:4px;">Scoring Formula</strong>
+            <span style="color:var(--ink-on-dark-muted);">1st: 25 • 2nd: 18 • 3rd: 15 • 4th: 12 • 5th: 10 • 6th: 8 • 7th: 6 • 8th: 4<br />
+            Weights: <strong>Daily ×1.0</strong> • <strong>Occasional ×1.5</strong> • <strong>Monthly ×2.0</strong></span>
+          </div>
+        </div>
+
+        <div id="tourn-podium-grid" class="podium-grid"></div>
+      </div>
+    </section>
+
+    <!-- FULL PODIUM STANDINGS TABLE -->
+    <section class="section-compact">
+      <div class="container">
+        <div class="section-head" style="margin-bottom:20px;">
+          <div>
+            <span class="eyebrow">📈 Combined Race</span>
+            <h2 style="font-size:1.8rem;">Full Monthly Podium Standings</h2>
+          </div>
+        </div>
+        <div id="tourn-staff-bar"></div>
+        <div id="tourn-data-notice"></div>
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Player</th>
+                  <th>Events</th>
+                  <th>Wins</th>
+                  <th>Bullet Pts</th>
+                  <th>Blitz Pts</th>
+                  <th>Rapid Pts</th>
+                  <th>Freestyle Pts</th>
+                  <th>Total Pts</th>
+                </tr>
+              </thead>
+              <tbody id="podium-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOURNAMENTS ARCHIVE & SCHEDULE -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head" style="margin-bottom:22px;">
+          <div>
+            <span class="eyebrow amber">📅 Daily • Monthly • Occasional</span>
+            <h2>Schedule &amp; Tournament Results</h2>
+            <p>Click any completed tournament to inspect its full standings, scores, performance ratings, and podium points awarded.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="pill-tabs" id="type-tabs" aria-label="Filter by tournament frequency">
+            <button class="pill-tab active" data-type="all">All Types</button>
+            <button class="pill-tab" data-type="daily">Daily</button>
+            <button class="pill-tab" data-type="monthly">Monthly</button>
+            <button class="pill-tab" data-type="occasional">Occasional</button>
+          </div>
+
+          <div class="pill-tabs" id="cat-filter-tabs" aria-label="Filter by chess format">
+            <button class="pill-tab teal active" data-cat="all">All Formats</button>
+            <button class="pill-tab teal" data-cat="bullet">Bullet</button>
+            <button class="pill-tab teal" data-cat="blitz">Blitz</button>
+            <button class="pill-tab teal" data-cat="rapid">Rapid</button>
+            <button class="pill-tab teal" data-cat="freestyle">Freestyle</button>
+          </div>
+
+          <select id="status-filter" class="select" style="width:auto; min-width:160px;" aria-label="Filter by status">
+            <option value="all">All Statuses</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+
+        <div id="tournaments-grid" class="grid-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, formatDate, initials, renderDataNotice, renderPodiumCards, openModal, closeModal, toast } = window.CCUI;
+      initShell('tournaments');
+
+      let typeFilter = 'all';
+      let catFilter = 'all';
+      let statusFilter = 'all';
+
+      function openTournamentEditor(existing) {
+        const isEdit = !!existing;
+        openModal(`
+          <span class="eyebrow amber">${isEdit ? 'Edit Tournament' : 'Manual Addition'}</span>
+          <h2 class="mt-2" style="font-size:1.6rem;">${isEdit ? 'Update Tournament' : 'Add New Tournament'}</h2>
+          <form id="te-form" class="mt-3">
+            <div class="form-group">
+              <label class="form-label" for="te-title">Tournament Title *</label>
+              <input id="te-title" class="input" required value="${escapeHtml(existing?.title || '')}" placeholder="e.g. Friday Night Chai Blitz #143" />
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="te-type">Frequency</label>
+                <select id="te-type" class="select">
+                  ${['daily','monthly','occasional'].map(x => `<option value="${x}" ${existing?.type === x ? 'selected' : ''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="te-cat">Category</label>
+                <select id="te-cat" class="select">
+                  ${['bullet','blitz','rapid','freestyle'].map(x => `<option value="${x}" ${existing?.category === x ? 'selected' : ''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="te-status">Status</label>
+                <select id="te-status" class="select">
+                  <option value="upcoming" ${existing?.status === 'upcoming' ? 'selected' : ''}>Upcoming</option>
+                  <option value="completed" ${existing?.status === 'completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group"><label class="form-label" for="te-date">Date</label><input id="te-date" type="date" class="input" value="${escapeHtml(existing?.date || new Date().toISOString().slice(0,10))}" /></div>
+              <div class="form-group"><label class="form-label" for="te-time">Time (PKT)</label><input id="te-time" class="input" value="${escapeHtml(existing?.timePKT || '9:30 PM PKT')}" /></div>
+              <div class="form-group"><label class="form-label" for="te-tc">Time Control</label><input id="te-tc" class="input" value="${escapeHtml(existing?.timeControl || '3+0 Arena')}" /></div>
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group"><label class="form-label" for="te-fmt">Format Label</label><input id="te-fmt" class="input" value="${escapeHtml(existing?.formatLabel || 'Arena • 60 min')}" /></div>
+              <div class="form-group"><label class="form-label" for="te-cnt">Players Count</label><input id="te-cnt" type="number" class="input" value="${existing?.playersCount || 20}" /></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="te-url">Chess.com Tournament URL</label>
+              <input id="te-url" class="input" value="${escapeHtml(existing?.url || 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="te-notes">Notes / Description</label>
+              <textarea id="te-notes" class="textarea" style="min-height:70px;">${escapeHtml(existing?.notes || '')}</textarea>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.86rem; margin-bottom:14px;">
+              <input id="te-rated" type="checkbox" ${existing ? (existing.rated ? 'checked' : '') : 'checked'} /> Rated Tournament
+            </label>
+            <button type="submit" class="btn btn-primary" style="width:100%;">${isEdit ? 'Save Tournament' : 'Create Tournament'}</button>
+          </form>
+        `, '640px');
+        document.getElementById('te-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const saved = window.CCData.addOrUpdateTournament({
+            id: existing?.id,
+            title: document.getElementById('te-title').value,
+            type: document.getElementById('te-type').value,
+            category: document.getElementById('te-cat').value,
+            status: document.getElementById('te-status').value,
+            date: document.getElementById('te-date').value,
+            timePKT: document.getElementById('te-time').value,
+            timeControl: document.getElementById('te-tc').value,
+            formatLabel: document.getElementById('te-fmt').value,
+            playersCount: document.getElementById('te-cnt').value,
+            url: document.getElementById('te-url').value,
+            notes: document.getElementById('te-notes').value,
+            rated: document.getElementById('te-rated').checked
+          });
+          closeModal();
+          toast(`Saved tournament: ${saved.title}`);
+        });
+      }
+
+      function openResultsEditor(t) {
+        const lines = (t.results || []).map(r => `${r.rank}, ${r.username}, ${r.score}, ${r.performance || ''}`).join('\n');
+        openModal(`
+          <span class="eyebrow teal">Update Standings</span>
+          <h2 class="mt-2" style="font-size:1.55rem;">Results for ${escapeHtml(t.title)}</h2>
+          <p class="text-muted mt-1" style="font-size:0.86rem;">Enter one row per line: <span class="code-pill">rank, username, score, perf</span>. Saving automatically marks it completed and recalculates the <strong>Monthly Podium</strong>!</p>
+          <form id="tr-form" class="mt-3">
+            <div class="form-group">
+              <textarea id="tr-lines" class="textarea mono" style="min-height:190px; font-size:0.84rem;" placeholder="1, xCr3p, 6.5/7, 2440&#10;2, Venom, 5.5/7, 1780">${escapeHtml(lines)}</textarea>
+            </div>
+            <button type="submit" class="btn btn-teal" style="width:100%;">Save Results &amp; Update Monthly Podium</button>
+          </form>
+        `, '620px');
+        document.getElementById('tr-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const raw = document.getElementById('tr-lines').value.trim();
+          const parsed = raw ? raw.split('\n').map((line, i) => {
+            const parts = line.split(',').map(s => s.trim());
+            return {
+              rank: Number(parts[0]) || (i + 1),
+              username: parts[1] || '',
+              score: parts[2] || '—',
+              performance: Number(parts[3]) || 0
+            };
+          }).filter(r => r.username) : [];
+          window.CCData.setTournamentResults(t.id, parsed);
+          closeModal();
+          toast('Results saved! Monthly Podium recalculated.');
+        });
+      }
+
+      function openTournamentModal(t) {
+        const st = window.CCData.getState();
+        const { rankPoints, weights } = st.meta.podiumFormula;
+        const w = weights[t.type] || 1.0;
+
+        openModal(`
+          <div class="flex-wrap" style="gap:8px;">
+            <span class="badge badge-${t.category}">${escapeHtml(t.category)}</span>
+            <span class="badge badge-espresso">${escapeHtml(t.type)} • ×${w} pts</span>
+            <span class="badge ${t.status === 'upcoming' ? 'badge-teal' : 'badge-amber'}">${escapeHtml(t.status)}</span>
+            ${t.isSample ? '<span class="badge badge-sample">Sample Record</span>' : ''}
+          </div>
+          <h2 class="mt-2" style="font-size:1.75rem;">${escapeHtml(t.title)}</h2>
+          <p class="text-muted mt-1">${escapeHtml(t.notes)}</p>
+          <div class="tournament-info" style="font-size:0.9rem; margin-top:12px;">
+            <span>📅 ${formatDate(t.date)} (${escapeHtml(t.timePKT)})</span>
+            <span>⏱ ${escapeHtml(t.timeControl)}</span>
+            <span>📋 ${escapeHtml(t.formatLabel)}</span>
+            <span>👥 ${t.playersCount} players</span>
+            <span>${t.rated ? '✔ Rated' : '○ Non-Rated'}</span>
+          </div>
+
+          ${t.results && t.results.length ? `
+            <div class="table-card mt-3">
+              <div class="table-scroll">
+                <table class="data-table" style="min-width:480px;">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Player</th>
+                      <th>Score</th>
+                      <th>Perf.</th>
+                      <th>Podium Pts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${t.results.map(r => {
+                      const pts = Math.round((rankPoints[r.rank - 1] || 0) * w);
+                      return `
+                        <tr>
+                          <td><span class="rank-num ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</span></td>
+                          <td><strong>${escapeHtml(window.CCData.getDisplayName(r.username))}</strong></td>
+                          <td class="mono" style="font-weight:700;">${escapeHtml(r.score)}</td>
+                          <td class="mono text-muted">${r.performance || '—'}</td>
+                          <td class="mono text-teal" style="font-weight:700;">+${pts}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="card mt-3" style="text-align:center; background:var(--cream-50);">
+              <h3 style="font-size:1.15rem;">Registration Open</h3>
+              <p class="text-muted mt-1" style="font-size:0.9rem;">Results will appear here once the tournament finishes. Join through the official Chess.com club page 15 minutes before start time.</p>
+            </div>
+          `}
+
+          <div class="flex-wrap mt-4" style="justify-content:space-between;">
+            <div class="flex-wrap" style="gap:8px;">
+              ${window.CCAuth && window.CCAuth.isStaff() ? `
+                <button type="button" id="tm-edit-btn" class="btn btn-primary btn-sm">Edit Event</button>
+                <button type="button" id="tm-res-btn" class="btn btn-amber btn-sm">Edit Results / Podium</button>
+                <button type="button" id="tm-del-btn" class="btn btn-ghost btn-sm" style="color:var(--danger);">Delete</button>
+              ` : ''}
+            </div>
+            <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Open on Chess.com ↗</a>
+          </div>
+        `, '700px');
+
+        const eb = document.getElementById('tm-edit-btn');
+        if (eb) eb.addEventListener('click', () => openTournamentEditor(t));
+        const rb = document.getElementById('tm-res-btn');
+        if (rb) rb.addEventListener('click', () => openResultsEditor(t));
+        const db = document.getElementById('tm-del-btn');
+        if (db) db.addEventListener('click', () => {
+          if (!confirm(`Delete tournament "${t.title}"?`)) return;
+          window.CCData.deleteTournament(t.id);
+          closeModal();
+          toast('Tournament deleted.');
+        });
+      }
+
+      function render() {
+        const st = window.CCData.getState();
+        const isStaff = window.CCAuth && window.CCAuth.isStaff();
+        const sb = document.getElementById('tourn-staff-bar');
+        sb.innerHTML = isStaff ? `
+          <div class="staff-bar">
+            <span><strong>Staff Tournament Controls:</strong> Add Daily, Monthly, or Occasional events and edit results (automatically updates the Monthly Podium).</span>
+            <button type="button" id="btn-add-tourn" class="btn btn-primary btn-sm">+ Add Tournament</button>
+          </div>
+        ` : '';
+        const addBtn = document.getElementById('btn-add-tourn');
+        if (addBtn) addBtn.addEventListener('click', () => openTournamentEditor(null));
+        const podium = window.CCData.computeMonthlyPodium();
+
+        document.getElementById('tourn-podium-title').textContent = `${st.meta.currentMonthLabel} — Best 3 Overall`;
+        renderPodiumCards(document.getElementById('tourn-podium-grid'), podium);
+        renderDataNotice(document.getElementById('tourn-data-notice'));
+
+        // Full podium race table
+        const podiumBody = document.getElementById('podium-table-body');
+        podiumBody.innerHTML = podium.length ? podium.map((p, idx) => {
+          const rank = idx + 1;
+          return `
+            <tr>
+              <td><span class="rank-num ${rank <= 3 ? 'r' + rank : ''}">${rank}</span></td>
+              <td>
+                <div class="player-cell">
+                  <div class="player-avatar">${escapeHtml(initials(p.displayName))}</div>
+                  <div>
+                    <div class="player-name">${escapeHtml(p.displayName)}</div>
+                    <div class="player-meta">${escapeHtml(p.city)}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="mono">${p.eventsPlayed}</td>
+              <td class="mono">${p.wins}</td>
+              <td class="mono">${p.breakdown.bullet}</td>
+              <td class="mono">${p.breakdown.blitz}</td>
+              <td class="mono">${p.breakdown.rapid}</td>
+              <td class="mono">${p.breakdown.freestyle}</td>
+              <td class="elo-cell"><span class="elo-primary">${p.totalPoints}</span></td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="9" style="text-align:center; padding:28px; color:var(--ink-muted);">No tournament results recorded yet.</td></tr>`;
+
+        // Filtered tournaments
+        const filtered = st.tournaments
+          .filter(t => typeFilter === 'all' || t.type === typeFilter)
+          .filter(t => catFilter === 'all' || t.category === catFilter)
+          .filter(t => statusFilter === 'all' || t.status === statusFilter)
+          .slice()
+          .sort((a, b) => {
+            if (a.status !== b.status) return a.status === 'upcoming' ? -1 : 1;
+            return b.date.localeCompare(a.date);
+          });
+
+        const grid = document.getElementById('tournaments-grid');
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; padding:38px;"><p class="text-muted">No tournaments match those filters. Try switching back to All Types / All Formats.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(t => {
+          const winners = (t.results || []).slice(0, 3);
+          return `
+            <article class="tournament-card fmt-${t.category}">
+              <div class="tournament-top">
+                <span class="badge badge-${t.category}">${escapeHtml(t.category)}</span>
+                <div class="flex-wrap" style="gap:5px;">
+                  <span class="badge badge-espresso">${escapeHtml(t.type)}</span>
+                  <span class="badge ${t.status === 'upcoming' ? 'badge-teal' : 'badge-amber'}">${escapeHtml(t.status)}</span>
+                </div>
+              </div>
+              <h3>${escapeHtml(t.title)}</h3>
+              <p class="text-muted" style="font-size:0.87rem;">${escapeHtml(t.notes)}</p>
+              <div class="tournament-info">
+                <span>📅 ${formatDate(t.date)}</span>
+                <span>🕘 ${escapeHtml(t.timePKT)}</span>
+                <span>⏱ ${escapeHtml(t.timeControl)}</span>
+                <span>👥 ${t.playersCount}</span>
+              </div>
+              ${winners.length ? `
+                <div class="mini-winners">
+                  ${winners.map(w => `
+                    <div class="mini-winner-row">
+                      <span><strong>#${w.rank}</strong> ${escapeHtml(window.CCData.getDisplayName(w.username).replace(' (Sample)', ''))}</span>
+                      <span class="mono text-teal" style="font-weight:700;">${escapeHtml(w.score)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="mini-winners">
+                  <div class="mini-winner-row"><span class="text-muted">${escapeHtml(t.formatLabel)}</span><span class="badge badge-teal">${t.rated ? 'Rated' : 'Unrated'}</span></div>
+                </div>
+              `}
+              <button class="btn ${winners.length ? 'btn-primary' : 'btn-teal'} btn-sm open-tourn-btn" data-id="${escapeHtml(t.id)}" style="width:100%;">
+                ${winners.length ? 'Full Results & Rankings' : 'View Event Details'}
+              </button>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.open-tourn-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = st.tournaments.find(item => item.id === btn.dataset.id);
+            if (t) openTournamentModal(t);
+          });
+        });
+      }
+
+      document.getElementById('type-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.pill-tab');
+        if (!b) return;
+        typeFilter = b.dataset.type;
+        document.querySelectorAll('#type-tabs .pill-tab').forEach(x => x.classList.toggle('active', x === b));
+        render();
+      });
+
+      document.getElementById('cat-filter-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.pill-tab');
+        if (!b) return;
+        catFilter = b.dataset.cat;
+        document.querySelectorAll('#cat-filter-tabs .pill-tab').forEach(x => x.classList.toggle('active', x === b));
+        render();
+      });
+
+      document.getElementById('status-filter').addEventListener('change', (e) => {
+        statusFilter = e.target.value;
+        render();
+      });
+
+      render();
+      window.addEventListener('cc:data-updated', render);
+      window.addEventListener('cc:auth-changed', render);
+    })();
+  </script>
+</body>
+</html>

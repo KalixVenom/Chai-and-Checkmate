@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account &amp; Admin Console — Chai &amp; Checkmate</title>
+  <meta name="description" content="Sign in to Chai & Checkmate with Email, Password and OTP verification. Manage your profile, sync your Chess.com account, and administer club roles." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container flex-between">
+        <div>
+          <span class="eyebrow">🔐 Member Access &amp; Roles</span>
+          <h1>Account &amp; Profile Console</h1>
+          <p>Email &amp; Password sign-in with 6-digit Email OTP verification, Chess.com identity sync, and 5-tier role access (<strong>Co-Founder</strong>, <strong>Senior Moderator</strong>, <strong>Moderator</strong>, <strong>Collaborator</strong>, <strong>Member</strong>).</p>
+        </div>
+        <div id="account-hero-actions"></div>
+      </div>
+    </section>
+
+    <section class="section-compact">
+      <div class="container" id="account-root"></div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, initials, toast, openAuthModal, openModal, closeModal } = window.CCUI;
+      initShell('account');
+
+      function renderSignedOut() {
+        document.getElementById('account-hero-actions').innerHTML = '';
+        document.getElementById('account-root').innerHTML = `
+          <div class="grid-2" style="align-items:start; gap:26px;">
+            <div class="card card-vintage" style="padding:32px; text-align:center;">
+              <img src="assets/images/logo.png" alt="Chai & Checkmate" style="width:74px; height:74px; margin:0 auto 12px; border-radius:50%;" />
+              <span class="eyebrow">Protected Access</span>
+              <h2 class="mt-2" style="font-size:1.85rem;">Sign In or Create Account</h2>
+              <p class="text-muted mt-2" style="font-size:0.93rem;">Use your <strong>Email and Password</strong> only. Every sign-in, signup, and password reset verifies via a 6-digit Email OTP.</p>
+              <div class="flex-wrap mt-4" style="justify-content:center; gap:10px;">
+                <button id="btn-go-signin" class="btn btn-primary btn-lg">Sign In →</button>
+                <button id="btn-go-signup" class="btn btn-teal btn-lg">Create Account</button>
+              </div>
+              <button id="btn-go-forgot" class="btn btn-ghost btn-sm mt-3">Forgot Password?</button>
+            </div>
+
+            <div class="card" style="padding:28px;">
+              <span class="eyebrow amber">Access Matrix</span>
+              <h3 class="mt-2" style="font-size:1.4rem;">5 Account Categories</h3>
+              <div style="display:grid; gap:10px; margin-top:14px;">
+                ${Object.entries(window.CCAuth.ROLE_META).map(([key, meta]) => `
+                  <div style="padding:12px 14px; border-radius:var(--radius-sm); background:var(--cream-100); border:1px solid var(--border-light);">
+                    <div class="flex-between">
+                      <span class="badge ${meta.badge}">${escapeHtml(meta.label)}</span>
+                      <span class="mono text-muted" style="font-size:0.75rem;">Tier ${meta.rank}</span>
+                    </div>
+                    <p class="text-muted mt-1" style="font-size:0.84rem;">${escapeHtml(meta.desc)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-go-signin').addEventListener('click', () => openAuthModal('signin'));
+        document.getElementById('btn-go-signup').addEventListener('click', () => openAuthModal('signup'));
+        document.getElementById('btn-go-forgot').addEventListener('click', () => openAuthModal('forgot'));
+      }
+
+      function renderSignedIn(user) {
+        const meta = window.CCAuth.getRoleMeta(user.role);
+        const isCF = user.role === 'co-founder';
+        const isSM = user.role === 'senior-moderator';
+        const canManageAccounts = isCF || isSM;
+        const isStaff = canManageAccounts || user.role === 'moderator';
+        const isContrib = isStaff || user.role === 'collaborator';
+        const cc = user.chessCom || {};
+        const emailCfg = window.CCAuth.getEmailConfig();
+        const assignableRoles = window.CCAuth.getAssignableRoles();
+
+        document.getElementById('account-hero-actions').innerHTML = `
+          <div class="flex-wrap" style="gap:10px;">
+            <span class="badge ${meta.badge}" style="padding:8px 14px; font-size:0.78rem;">${escapeHtml(meta.label)}</span>
+            <button id="btn-sign-out" class="btn btn-outline btn-sm">Sign Out</button>
+          </div>
+        `;
+        document.getElementById('btn-sign-out').addEventListener('click', () => {
+          window.CCAuth.signOut();
+          toast('Signed out safely.');
+        });
+
+        const usersList = canManageAccounts ? window.CCAuth.listUsers() : [];
+
+        document.getElementById('account-root').innerHTML = `
+          ${isContrib ? `
+            <div class="staff-bar">
+              <div>
+                <strong style="color:var(--espresso-800);">${escapeHtml(meta.label)} Quick Actions</strong>
+                <div class="text-muted" style="font-size:0.82rem;">Jump straight to manual management controls across the website:</div>
+              </div>
+              <div class="flex-wrap" style="gap:8px;">
+                ${isStaff ? `<a href="rankings.html" class="btn btn-outline btn-sm">Manage Rankings</a>` : ''}
+                ${isStaff ? `<a href="tournaments.html" class="btn btn-outline btn-sm">Manage Tournaments</a>` : ''}
+                <a href="puzzles.html" class="btn btn-amber btn-sm">Add / Edit Puzzles</a>
+                <a href="courses.html" class="btn btn-teal btn-sm">Manage Courses</a>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid-2" style="align-items:start; gap:24px;">
+            <!-- Profile Settings -->
+            <div class="card" style="padding:26px; border:2px solid var(--espresso-800);">
+              <div class="flex-wrap" style="gap:14px; align-items:center;">
+                ${cc.avatar
+                  ? `<img src="${escapeHtml(cc.avatar)}" alt="${escapeHtml(cc.username)}" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:3px solid var(--teal-500);" />`
+                  : `<div class="founder-avatar ${isCF ? '' : 'teal'}" style="width:68px; height:68px; font-size:1.45rem;">${escapeHtml(initials(user.displayName))}</div>`
+                }
+                <div>
+                  <span class="badge ${meta.badge}">${escapeHtml(meta.label)}</span>
+                  <h2 style="font-size:1.55rem; margin-top:4px;">${escapeHtml(user.displayName)}</h2>
+                  <div class="mono text-muted" style="font-size:0.82rem;">${escapeHtml(user.email)}</div>
+                </div>
+              </div>
+
+              <form id="profile-form" class="mt-4">
+                <div class="grid-2" style="gap:12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="pf-name">Display Name</label>
+                    <input id="pf-name" class="input" value="${escapeHtml(user.displayName)}" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pf-city">City / Region</label>
+                    <input id="pf-city" class="input" value="${escapeHtml(user.city)}" placeholder="e.g. Karachi, PK" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pf-bio">Short Bio</label>
+                  <textarea id="pf-bio" class="textarea" style="min-height:76px;" placeholder="Favorite opening, goals, OTB experience...">${escapeHtml(user.bio)}</textarea>
+                </div>
+                <div class="grid-2" style="gap:12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="pf-curpw">Current Password (optional)</label>
+                    <input id="pf-curpw" type="password" class="input" placeholder="Only if changing password" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pf-newpw">New Password</label>
+                    <input id="pf-newpw" type="password" class="input" minlength="8" placeholder="Min 8 characters" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Profile Settings</button>
+              </form>
+            </div>
+
+            <!-- Chess.com Profile Sync -->
+            <div class="card card-vintage" style="padding:26px;">
+              <span class="eyebrow">♟️ Identity Verification</span>
+              <h2 class="mt-2" style="font-size:1.5rem;">Sync Your Chess.com Profile</h2>
+              <p class="text-muted mt-1" style="font-size:0.88rem;">Link your Chess.com username to display your official avatar, country, title, and live Rapid/Blitz/Bullet/Puzzle ratings across your account.</p>
+
+              <form id="cc-link-form" class="mt-3" style="display:flex; gap:8px;">
+                <input id="cc-username-input" class="input" placeholder="e.g. xCr3p or chess.com/member/..." value="${escapeHtml(cc.username || '')}" required />
+                <button type="submit" id="cc-link-btn" class="btn btn-teal">Sync Profile</button>
+              </form>
+              <div id="cc-link-status" class="mt-2" style="font-size:0.84rem; font-weight:700; color:var(--teal-700); min-height:20px;"></div>
+
+              ${cc.username ? `
+                <div class="card mt-3" style="padding:16px; background:var(--cream-50);">
+                  <div class="flex-between">
+                    <div class="flex-wrap" style="gap:10px; align-items:center;">
+                      ${cc.avatar ? `<img src="${escapeHtml(cc.avatar)}" alt="" style="width:42px; height:42px; border-radius:50%; object-fit:cover;" />` : ''}
+                      <div>
+                        <strong style="font-size:1rem;">${cc.title ? escapeHtml(cc.title) + ' ' : ''}${escapeHtml(cc.username)}</strong>
+                        <div class="text-muted" style="font-size:0.78rem;">Synced ${cc.verifiedAt ? new Date(cc.verifiedAt).toLocaleString() : 'recently'} • ${escapeHtml(cc.country || 'Global')}</div>
+                      </div>
+                    </div>
+                    <a href="${escapeHtml(cc.url || 'https://www.chess.com/member/' + encodeURIComponent(cc.username))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Profile ↗</a>
+                  </div>
+                  <div class="grid-3 mt-3" style="gap:8px; text-align:center;">
+                    <div style="background:var(--cream-100); padding:8px; border-radius:8px;"><div class="text-muted" style="font-size:0.68rem; font-weight:800;">RAPID</div><div class="mono text-teal" style="font-weight:700;">${cc.rapid || '—'}</div></div>
+                    <div style="background:var(--cream-100); padding:8px; border-radius:8px;"><div class="text-muted" style="font-size:0.68rem; font-weight:800;">BLITZ</div><div class="mono text-amber" style="font-weight:700;">${cc.blitz || '—'}</div></div>
+                    <div style="background:var(--cream-100); padding:8px; border-radius:8px;"><div class="text-muted" style="font-size:0.68rem; font-weight:800;">BULLET</div><div class="mono" style="font-weight:700;">${cc.bullet || '—'}</div></div>
+                  </div>
+                  ${isStaff ? `<button id="btn-push-to-rankings" class="btn btn-amber btn-sm mt-3" style="width:100%;">Add / Update My Row in Club Rankings</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${canManageAccounts ? `
+            <!-- CO-FOUNDER & SENIOR MODERATOR: Account Management Console -->
+            <section class="mt-4">
+              <div class="card" style="padding:26px; border:2px solid var(--espresso-800);">
+                <div class="flex-between mb-3">
+                  <div>
+                    <span class="eyebrow amber">${isCF ? 'Co-Founder Full Control' : 'Senior Moderator Scope'}</span>
+                    <h2 class="mt-1" style="font-size:1.75rem;">Account &amp; Role Management</h2>
+                    <p class="text-muted" style="font-size:0.88rem;">${isCF
+                      ? 'Create accounts for any role (Co-Founder, Senior Moderator, Moderator, Collaborator, Member) — promote, demote, reset passwords, or remove any account.'
+                      : 'Create, promote, demote, reset passwords, and remove Moderator, Collaborator, and Member accounts.'}</p>
+                  </div>
+                  <button id="btn-admin-add-user" class="btn btn-primary">+ Create Account</button>
+                </div>
+
+                <div class="table-card">
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>User</th>
+                          <th>Email</th>
+                          <th>Chess.com</th>
+                          <th>Role</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${usersList.map(u => {
+                          const canTouch = window.CCAuth.canManageRole(u.role);
+                          const uMeta = window.CCAuth.getRoleMeta(u.role);
+                          return `
+                          <tr>
+                            <td><strong>${escapeHtml(u.displayName)}</strong>${u.id === user.id ? ' <span class="badge badge-teal">You</span>' : ''}</td>
+                            <td class="mono" style="font-size:0.83rem;">${escapeHtml(u.email)}</td>
+                            <td class="mono" style="font-size:0.83rem;">${u.chessCom?.username ? escapeHtml(u.chessCom.username) : '<span class="text-muted">—</span>'}</td>
+                            <td>
+                              ${canTouch ? `
+                                <select class="select role-select" data-uid="${escapeHtml(u.id)}" style="width:auto; padding:6px 10px; font-size:0.82rem;">
+                                  ${assignableRoles.map(rk =>
+                                    `<option value="${rk}" ${u.role === rk ? 'selected' : ''}>${escapeHtml(window.CCAuth.getRoleMeta(rk).label)}</option>`
+                                  ).join('')}
+                                </select>
+                              ` : `<span class="badge ${uMeta.badge}">${escapeHtml(uMeta.label)}</span>`}
+                            </td>
+                            <td>
+                              ${canTouch ? `
+                                <div class="flex-wrap" style="gap:6px;">
+                                  <button class="btn btn-outline btn-sm btn-adm-reset" data-uid="${escapeHtml(u.id)}" data-email="${escapeHtml(u.email)}">Reset PW</button>
+                                  ${u.id !== user.id ? `<button class="btn btn-ghost btn-sm btn-adm-del" data-uid="${escapeHtml(u.id)}" data-email="${escapeHtml(u.email)}" style="color:var(--danger);">Remove</button>` : ''}
+                                </div>
+                              ` : `<span class="text-muted" style="font-size:0.78rem;">Protected</span>`}
+                            </td>
+                          </tr>
+                        `; }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          ${isCF ? `
+
+            <!-- CO-FOUNDER ONLY: Email OTP Provider Config -->
+            <section class="mt-4">
+              <div class="card" style="padding:26px;">
+                <span class="eyebrow">📧 Email OTP Delivery (Vercel / Production)</span>
+                <h3 class="mt-2" style="font-size:1.35rem;">Connect Live Email Provider for OTP</h3>
+                <p class="text-muted mt-1" style="font-size:0.88rem;">In static Demo mode, OTP codes display right in the verification modal for testing. For real inbox delivery after deploying to Vercel, connect a serverless endpoint (<span class="code-pill">/api/send-otp</span> with Resend/SMTP) or <strong>EmailJS</strong>.</p>
+                <form id="email-cfg-form" class="mt-3">
+                  <div class="grid-2" style="gap:12px;">
+                    <div class="form-group">
+                      <label class="form-label" for="ec-provider">Delivery Mode</label>
+                      <select id="ec-provider" class="select">
+                        <option value="demo" ${emailCfg.provider === 'demo' ? 'selected' : ''}>Demo Preview (Show OTP in modal)</option>
+                        <option value="endpoint" ${emailCfg.provider === 'endpoint' ? 'selected' : ''}>Custom API Endpoint (Vercel / Resend)</option>
+                        <option value="emailjs" ${emailCfg.provider === 'emailjs' ? 'selected' : ''}>EmailJS Direct</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="ec-endpoint">API Endpoint URL (if Custom API)</label>
+                      <input id="ec-endpoint" class="input" placeholder="/api/send-otp" value="${escapeHtml(emailCfg.endpointUrl)}" />
+                    </div>
+                  </div>
+                  <div class="grid-3" style="gap:12px;">
+                    <div class="form-group">
+                      <label class="form-label" for="ec-ej-s">EmailJS Service ID</label>
+                      <input id="ec-ej-s" class="input" value="${escapeHtml(emailCfg.emailJsServiceId)}" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="ec-ej-t">EmailJS Template ID</label>
+                      <input id="ec-ej-t" class="input" value="${escapeHtml(emailCfg.emailJsTemplateId)}" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="ec-ej-k">EmailJS Public Key</label>
+                      <input id="ec-ej-k" class="input" value="${escapeHtml(emailCfg.emailJsPublicKey)}" />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-teal btn-sm">Save Email OTP Settings</button>
+                </form>
+              </div>
+            </section>
+          ` : ''}
+        `;
+
+        // Bind profile form
+        document.getElementById('profile-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await window.CCAuth.updateProfile({
+              displayName: document.getElementById('pf-name').value,
+              city: document.getElementById('pf-city').value,
+              bio: document.getElementById('pf-bio').value,
+              currentPassword: document.getElementById('pf-curpw').value,
+              newPassword: document.getElementById('pf-newpw').value
+            });
+            toast('Profile updated successfully!');
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+
+        // Bind Chess.com profile sync
+        document.getElementById('cc-link-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('cc-link-btn');
+          const status = document.getElementById('cc-link-status');
+          btn.disabled = true;
+          btn.textContent = 'Syncing...';
+          status.style.color = 'var(--teal-700)';
+          status.textContent = 'Contacting Chess.com public API...';
+          try {
+            const linked = await window.CCAuth.syncChessComProfile(document.getElementById('cc-username-input').value);
+            toast(`Linked Chess.com account: ${linked.username}!`);
+          } catch (err) {
+            status.style.color = 'var(--danger)';
+            status.textContent = err.message;
+            btn.disabled = false;
+            btn.textContent = 'Sync Profile';
+          }
+        });
+
+        const pushBtn = document.getElementById('btn-push-to-rankings');
+        if (pushBtn) {
+          pushBtn.addEventListener('click', () => {
+            window.CCData.addOrUpdatePlayer({
+              username: cc.username,
+              displayName: user.displayName || cc.username,
+              city: user.city || 'Pakistan',
+              role: meta.label,
+              verified: true,
+              rapid: cc.rapid,
+              blitz: cc.blitz,
+              bullet: cc.bullet,
+              daily: cc.daily,
+              puzzles: cc.puzzles,
+              peak: cc.peak,
+              trend: 'Live'
+            });
+            toast(`Updated ${cc.username} on Club Rankings!`);
+          });
+        }
+
+        // Bind Co-Founder & Senior Moderator account actions
+        if (canManageAccounts) {
+          document.getElementById('btn-admin-add-user').addEventListener('click', () => {
+            openModal(`
+              <span class="eyebrow amber">${isCF ? 'Co-Founder Action' : 'Senior Moderator Action'}</span>
+              <h2 class="mt-2" style="font-size:1.65rem;">Create New Account</h2>
+              <form id="adm-new-form" class="mt-3">
+                <div class="grid-2" style="gap:12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="an-email">Email *</label>
+                    <input id="an-email" type="email" class="input" required placeholder="member@example.com" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="an-name">Display Name</label>
+                    <input id="an-name" class="input" placeholder="Chess Handle / Name" />
+                  </div>
+                </div>
+                <div class="grid-2" style="gap:12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="an-role">Role Category</label>
+                    <select id="an-role" class="select">
+                      ${assignableRoles.map(rk => `<option value="${rk}" ${rk === 'member' ? 'selected' : ''}>${escapeHtml(window.CCAuth.getRoleMeta(rk).label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="an-pw">Temporary Password * (min 8)</label>
+                    <input id="an-pw" type="text" class="input mono" required minlength="8" placeholder="Chai#..." />
+                  </div>
+                </div>
+                <div id="an-err" style="color:var(--danger); font-size:0.84rem; font-weight:700; min-height:18px;"></div>
+                <button type="submit" class="btn btn-primary mt-2" style="width:100%;">Create Account</button>
+              </form>
+            `, '540px');
+            document.getElementById('adm-new-form').addEventListener('submit', async (ev) => {
+              ev.preventDefault();
+              try {
+                await window.CCAuth.adminCreateUser({
+                  email: document.getElementById('an-email').value,
+                  displayName: document.getElementById('an-name').value,
+                  role: document.getElementById('an-role').value,
+                  password: document.getElementById('an-pw').value
+                });
+                closeModal();
+                toast('New account created!');
+              } catch (err) {
+                document.getElementById('an-err').textContent = err.message;
+              }
+            });
+          });
+
+          document.querySelectorAll('.role-select').forEach(sel => {
+            sel.addEventListener('change', () => {
+              try {
+                window.CCAuth.adminUpdateRole(sel.dataset.uid, sel.value);
+                toast('Role updated.');
+              } catch (err) {
+                toast(err.message);
+                render();
+              }
+            });
+          });
+
+          document.querySelectorAll('.btn-adm-reset').forEach(btn => {
+            btn.addEventListener('click', () => {
+              openModal(`
+                <span class="eyebrow">${isCF ? 'Co-Founder Action' : 'Senior Moderator Action'}</span>
+                <h2 class="mt-2" style="font-size:1.5rem;">Reset Password</h2>
+                <p class="text-muted mt-1" style="font-size:0.88rem;">Account: <strong>${escapeHtml(btn.dataset.email)}</strong></p>
+                <form id="adm-rp-form" class="mt-3">
+                  <div class="form-group">
+                    <label class="form-label" for="arp-pw">New Password (min 8 chars)</label>
+                    <input id="arp-pw" type="text" class="input mono" required minlength="8" />
+                  </div>
+                  <button type="submit" class="btn btn-amber" style="width:100%;">Set New Password</button>
+                </form>
+              `, '440px');
+              document.getElementById('adm-rp-form').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                try {
+                  await window.CCAuth.adminResetPassword(btn.dataset.uid, document.getElementById('arp-pw').value);
+                  closeModal();
+                  toast(`Password updated for ${btn.dataset.email}.`);
+                } catch (err) {
+                  toast(err.message);
+                }
+              });
+            });
+          });
+
+          document.querySelectorAll('.btn-adm-del').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (!confirm(`Remove account "${btn.dataset.email}"?`)) return;
+              try {
+                window.CCAuth.adminDeleteUser(btn.dataset.uid);
+                toast(`Removed ${btn.dataset.email}.`);
+              } catch (err) {
+                toast(err.message);
+              }
+            });
+          });
+        }
+
+        if (isCF) {
+          document.getElementById('email-cfg-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            window.CCAuth.saveEmailConfig({
+              provider: document.getElementById('ec-provider').value,
+              endpointUrl: document.getElementById('ec-endpoint').value.trim(),
+              emailJsServiceId: document.getElementById('ec-ej-s').value.trim(),
+              emailJsTemplateId: document.getElementById('ec-ej-t').value.trim(),
+              emailJsPublicKey: document.getElementById('ec-ej-k').value.trim()
+            });
+            toast('Email OTP delivery settings saved.');
+          });
+        }
+      }
+
+      function render() {
+        const u = window.CCAuth.getCurrentUser();
+        if (u) renderSignedIn(u);
+        else renderSignedOut();
+      }
+
+      render();
+      window.addEventListener('cc:auth-changed', render);
+    })();
+  </script>
+</body>
+</html>

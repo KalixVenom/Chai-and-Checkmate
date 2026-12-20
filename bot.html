@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Play DIESEL — Chai &amp; Checkmate</title>
+  <meta name="description" content="Challenge DIESEL, Chai & Checkmate's custom club chess bot crafted by our MODs, featuring three strengths: 2500, 3000, and 3500." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero" style="padding:36px 0 28px;">
+      <div class="container flex-between">
+        <div>
+          <span class="eyebrow">🤖 Built by Chai &amp; Checkmate MODs</span>
+          <h1>Play Against <span style="color:var(--amber-600);">DIESEL</span></h1>
+          <p>Step up to the board against Chai &amp; Checkmate’s custom club bot — <strong>DIESEL</strong>. Pick your challenge across three strengths (<strong>2500</strong>, <strong>3000</strong>, or <strong>3500</strong>), customize board &amp; piece themes, toggle the eval bar, and review every game.</p>
+        </div>
+        <div class="flex-wrap" style="gap:8px;">
+          <span class="badge badge-teal" style="padding:7px 12px;">2500 Strength</span>
+          <span class="badge badge-amber" style="padding:7px 12px;">3000 Strength</span>
+          <span class="badge badge-espresso" style="padding:7px 12px;">3500 Strength</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-compact">
+      <div class="container">
+        <!-- Full-Width Bot Stage (gives DIESEL its full 580+400px side-by-side desktop layout!) -->
+        <div class="bot-stage" id="bot-stage">
+          <div class="bot-stage-bar">
+            <div class="flex-wrap" style="gap:10px;">
+              <span class="status-dot live"></span>
+              <strong style="font-family:var(--font-display); font-size:1.12rem; letter-spacing:0.04em;">DIESEL</strong>
+              <span class="badge" style="background:rgba(58,132,124,0.28); color:#A7E0D8; border-color:rgba(107,178,169,0.45);">Chai &amp; Checkmate MOD Bot</span>
+              <span class="mono" style="font-size:0.78rem; color:var(--amber-300);">2500 • 3000 • 3500</span>
+            </div>
+            <div class="flex-wrap" style="gap:8px;">
+              <button id="btn-bot-reload" class="btn btn-outline-light btn-sm">↻ Restart</button>
+              <a href="bot/custom-bot.html" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm">Open Full Page ↗</a>
+              <button id="btn-bot-fullscreen" class="btn btn-amber btn-sm">⛶ Fullscreen</button>
+            </div>
+          </div>
+          <div class="bot-iframe-wrap" style="height:900px; background:#0f0e17;">
+            <iframe
+              id="bot-iframe"
+              src="bot/custom-bot.html"
+              title="DIESEL — Chai and Checkmate Custom Bot"
+              allow="fullscreen; autoplay; clipboard-write"
+              loading="eager"
+            ></iframe>
+          </div>
+        </div>
+
+        <!-- Strength Tiers & Club Info Row -->
+        <div class="grid-3 mt-4">
+          <div class="card" style="border-top:4px solid var(--teal-500);">
+            <span class="badge badge-teal">Level 1</span>
+            <h3 class="mt-2" style="font-size:1.6rem;">2500 Strength</h3>
+            <p class="text-muted mt-1" style="font-size:0.9rem;">Grandmaster-tier warm-up — ideal for testing openings, practicing tactical sharpness, and reviewing mistakes with the live eval bar.</p>
+          </div>
+          <div class="card" style="border-top:4px solid var(--amber-500);">
+            <span class="badge badge-amber">Level 2</span>
+            <h3 class="mt-2" style="font-size:1.6rem;">3000 Strength</h3>
+            <p class="text-muted mt-1" style="font-size:0.9rem;">Relentless precision with ruthless calculation. Every loose pawn or missed tempo gets punished instantly.</p>
+          </div>
+          <div class="card" style="border-top:4px solid var(--espresso-800);">
+            <span class="badge badge-espresso">Level 3 • Max</span>
+            <h3 class="mt-2" style="font-size:1.6rem;">3500 Strength</h3>
+            <p class="text-muted mt-1" style="font-size:0.9rem;">Maximum intensity DIESEL mode. Built to test Chai &amp; Checkmate’s strongest competitors — try holding a draw if you dare!</p>
+          </div>
+        </div>
+
+        <div class="card mt-4 flex-between" style="background:var(--espresso-900); color:var(--cream-200); border-color:var(--teal-500); padding:22px 26px;">
+          <div>
+            <span class="eyebrow teal-light">MOD Credits</span>
+            <h3 class="mt-2" style="color:var(--cream-200); font-size:1.25rem;">DIESEL — Made by Chai &amp; Checkmate MODs</h3>
+            <p style="font-size:0.88rem; color:var(--ink-on-dark-muted); margin-top:4px;">Note: DIESEL loads locally inside your browser (first load takes a few seconds to initialize). Toggle sound, themes, FEN/PGN import &amp; export, and game review right inside the board.</p>
+          </div>
+          <a href="puzzles.html" class="btn btn-amber btn-sm">Warm Up With Puzzles →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, toast } = window.CCUI;
+      initShell('bot');
+
+      const iframe = document.getElementById('bot-iframe');
+      const stage = document.getElementById('bot-stage');
+
+      document.getElementById('btn-bot-reload').addEventListener('click', () => {
+        iframe.src = 'bot/custom-bot.html?t=' + Date.now();
+        toast('DIESEL restarted.');
+      });
+
+      document.getElementById('btn-bot-fullscreen').addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else {
+          stage.requestFullscreen?.().catch(() => {
+            toast('Fullscreen blocked by browser — try Open Full Page.');
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

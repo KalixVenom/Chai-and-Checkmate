@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About &amp; Co-Founders — Chai &amp; Checkmate</title>
+  <meta name="description" content="Learn about Chai & Checkmate, a virtual Pakistani chess community co-founded by xCr3p and Venom, featuring daily arenas, rating-tier groups, coaching, and fair play." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">☕ About the Community</span>
+        <h1>Pakistan’s Virtual Chess Tapri</h1>
+        <p>Where casual warmth meets sharp calculation. Built for Pakistani chess players of every city, background, and rating — from your very first legal move to 2400+ battles.</p>
+      </div>
+    </section>
+
+    <!-- STORY & MISSION -->
+    <section class="section">
+      <div class="container grid-2" style="align-items:center; gap:40px;">
+        <div>
+          <span class="eyebrow amber">Our Story</span>
+          <h2 class="mt-2" style="font-size:clamp(1.85rem, 3vw, 2.45rem);">Chai, Camaraderie &amp; Clean Competition</h2>
+          <p id="club-summary" class="mt-3" style="color:var(--ink-secondary); font-size:1.02rem;"></p>
+          <div class="card mt-3" style="border-left:4px solid var(--teal-500); background:var(--cream-50);">
+            <strong style="color:var(--teal-700); font-size:0.82rem; text-transform:uppercase; letter-spacing:0.1em;">Our Mission</strong>
+            <p id="club-mission" class="mt-1" style="color:var(--espresso-800); font-weight:600;"></p>
+          </div>
+          <div class="flex-wrap mt-4">
+            <a href="https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate" target="_blank" rel="noopener" class="btn btn-primary">Find Club on Chess.com ↗</a>
+            <a href="media-contact.html#contact-form" class="btn btn-outline">Request WhatsApp Invite</a>
+          </div>
+        </div>
+
+        <div class="grid-2" id="club-highlights-grid" style="gap:16px;"></div>
+      </div>
+    </section>
+
+    <!-- CO-FOUNDERS -->
+    <section class="section section-dark" id="founders">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow light">👑 Leadership</span>
+            <h2>Co-Founders of Chai &amp; Checkmate</h2>
+            <p>Information grounded in public community introductions from r/PakistanChess and Chess.com announcements.</p>
+          </div>
+        </div>
+
+        <div id="founders-full-grid" class="grid-2"></div>
+
+        <div class="card-dark mt-4" style="display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;">
+          <div>
+            <span class="eyebrow teal-light">🛡️ Moderation &amp; Makers</span>
+            <h3 class="mt-2" style="font-size:1.35rem;">Chai &amp; Checkmate MOD Team</h3>
+            <p style="color:var(--ink-on-dark-muted); max-width:680px; margin-top:6px;">
+              Our moderators keep nightly arenas running smoothly, handle fair-play reviews, moderate tier chats, and even build custom club tools — including <strong>DIESEL</strong>, our custom chess bot (2500 / 3000 / 3500) hosted on the <a href="bot.html" style="color:var(--amber-300); text-decoration:underline;">Bot Arena page</a>.
+            </p>
+          </div>
+          <a href="bot.html" class="btn btn-amber btn-sm">Explore Club Bot →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PILLARS -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">✨ What Makes Us Different</span>
+            <h2>Six Pillars of the Club</h2>
+            <p>More than just a tournament link — a complete home to play, learn, improve, and belong.</p>
+          </div>
+        </div>
+        <div id="pillars-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- RATING TIERS -->
+    <section class="section-compact">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow amber">🪜 Structured Growth</span>
+            <h2>Rating-Tier Groups</h2>
+            <p>Players are organized into skill-matched tiers so you always find fair sparring, focused tactics discussions, and supportive mentoring.</p>
+          </div>
+        </div>
+        <div id="tiers-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- FAIR PLAY & RULES -->
+    <section class="section" id="rules">
+      <div class="container">
+        <div class="card card-vintage" style="padding:34px;">
+          <span class="eyebrow">📜 Club Charter</span>
+          <h2 class="mt-2" style="font-size:2rem;">Rules &amp; Fair-Play Standards</h2>
+          <p class="text-muted mt-1">Simple ground rules that keep every Chai &amp; Checkmate arena competitive, welcoming, and fun for everyone.</p>
+          <ol id="rules-list" class="mt-3" style="display:grid; gap:12px; padding-left:20px; color:var(--espresso-800); font-weight:500;"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml } = window.CCUI;
+      initShell('community');
+
+      const st = window.CCData.getState();
+
+      document.getElementById('club-summary').textContent = st.community.summary;
+      document.getElementById('club-mission').textContent = st.community.mission;
+
+      document.getElementById('club-highlights-grid').innerHTML = st.community.highlights.map(h => `
+        <div class="card" style="padding:20px;">
+          <div style="font-size:1.75rem;">${h.icon}</div>
+          <div class="mono text-teal mt-2" style="font-weight:700; font-size:1.15rem;">${escapeHtml(h.value)}</div>
+          <strong style="display:block; margin-top:2px; color:var(--espresso-800);">${escapeHtml(h.label)}</strong>
+          <p class="text-muted mt-1" style="font-size:0.84rem;">${escapeHtml(h.desc)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('founders-full-grid').innerHTML = st.founders.map(f => `
+        <article class="card-dark" style="display:flex; flex-direction:column; gap:14px; border-color:${f.accent === 'teal' ? 'rgba(107,178,169,0.5)' : 'rgba(211,138,55,0.5)'};">
+          <div class="founder-head">
+            <div class="founder-avatar ${f.accent === 'teal' ? 'teal' : ''}">${escapeHtml(f.initials)}</div>
+            <div>
+              <span class="eyebrow ${f.accent === 'teal' ? 'teal-light' : 'light'}">${escapeHtml(f.role)}</span>
+              <h3 style="font-size:1.7rem; margin-top:6px;">${escapeHtml(f.handle)}</h3>
+              <div class="mono" style="color:var(--amber-300); font-size:0.84rem; font-weight:600;">${escapeHtml(f.peakDisplay)}</div>
+            </div>
+          </div>
+          <div style="font-size:0.88rem; color:#A8DFD8; font-weight:700;">Focus: ${escapeHtml(f.specialty)}</div>
+          <p style="color:var(--ink-on-dark-muted); font-size:0.95rem;">${escapeHtml(f.bio)}</p>
+          <ul style="list-style:none; display:grid; gap:6px; font-size:0.88rem; color:var(--cream-200);">
+            ${f.highlights.map(h => `<li>✔ ${escapeHtml(h)}</li>`).join('')}
+          </ul>
+          <div class="mt-2">
+            <a href="${escapeHtml(f.chessComUrl)}" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm">Chess.com Link ↗</a>
+          </div>
+        </article>
+      `).join('');
+
+      document.getElementById('pillars-grid').innerHTML = st.community.pillars.map((p, i) => `
+        <div class="card card-interactive">
+          <div class="feature-icon ${i % 3 === 1 ? 'teal' : i % 3 === 2 ? 'espresso' : ''}">${p.icon}</div>
+          <h3 style="font-size:1.25rem;">${escapeHtml(p.title)}</h3>
+          <p class="text-muted mt-2" style="font-size:0.92rem;">${escapeHtml(p.text)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('tiers-grid').innerHTML = st.community.tiers.map(t => `
+        <div class="card" style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+          <div>
+            <span class="badge badge-${t.badge}">${escapeHtml(t.range)}</span>
+            <h3 class="mt-2" style="font-size:1.3rem;">${escapeHtml(t.name)}</h3>
+            <p class="text-muted mt-1" style="font-size:0.9rem;">${escapeHtml(t.focus)}</p>
+          </div>
+          <div style="font-size:1.6rem;">♟</div>
+        </div>
+      `).join('');
+
+      document.getElementById('rules-list').innerHTML = st.community.rules.map(r => `
+        <li style="padding:10px 14px; background:var(--cream-50); border:1px solid var(--border-light); border-radius:var(--radius-sm);">${escapeHtml(r)}</li>
+      `).join('');
+    })();
+  </script>
+</body>
+</html>

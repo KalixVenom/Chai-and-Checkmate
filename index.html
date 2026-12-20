@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chai &amp; Checkmate — Pakistani Chess Club</title>
+  <meta name="description" content="Chai & Checkmate is a virtual Pakistani chess community hosting nightly Rapid, Blitz, Bullet & Freestyle tournaments, live player rankings, verified chess puzzles, and a custom MOD bot." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">☕ Pakistani Virtual Chess Club</span>
+          <h1 class="hero-title">
+            Sip <span class="accent-amber">Chai</span>.<br />
+            Play Sharp.<br />
+            Deliver <span class="accent-teal">Checkmate</span>.
+          </h1>
+          <p class="hero-desc">
+            Welcome to <strong>Chai &amp; Checkmate</strong> — Pakistan’s warm, competitive online chess club on Chess.com and WhatsApp. From 100 Elo beginners to 2400+ masters, we gather every night for Bullet, Blitz, Rapid &amp; Freestyle battles, mentoring, puzzles, and community spirit.
+          </p>
+          <div class="hero-cta">
+            <a href="rankings.html" class="btn btn-primary btn-lg">Live Rankings →</a>
+            <a href="puzzles.html" class="btn btn-amber btn-lg">♟ Solve Puzzles</a>
+            <a href="bot.html" class="btn btn-teal btn-lg">🤖 Play Club Bot</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <strong>4</strong>
+              <span>Formats Played</span>
+            </div>
+            <div class="stat-pill">
+              <strong>100–2400+</strong>
+              <span>Elo Tiers Welcome</span>
+            </div>
+            <div class="stat-pill">
+              <strong>Nightly</strong>
+              <span>Club Arenas</span>
+            </div>
+            <div class="stat-pill">
+              <strong>2</strong>
+              <span>Active Co-Founders</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-emblem-wrap">
+            <div class="hero-orbit" aria-hidden="true"></div>
+            <img src="assets/images/logo.png" alt="Chai and Checkmate — Pakistani Chess Club emblem" class="hero-logo-img" />
+            <div class="hero-float-chip chip-top">
+              <div class="chip-icon">⚔️</div>
+              <div>
+                <strong>Daily Polled Arenas</strong>
+                <span>Bullet • Blitz • Rapid • 960</span>
+              </div>
+            </div>
+            <div class="hero-float-chip chip-bottom">
+              <div class="chip-icon teal">🏆</div>
+              <div>
+                <strong>Monthly Podium</strong>
+                <span>Top 3 across all formats</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MONTHLY PODIUM (DARK ESPRESSO STAGE) -->
+    <section class="section section-dark" id="monthly-podium">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow light">🏆 Monthly Podium — Best 3 Overall</span>
+            <h2 id="home-podium-title">Top 3 Players Across All Formats</h2>
+            <p>Combined podium points earned across <strong>every</strong> Daily, Occasional, and Monthly tournament — covering Bullet, Blitz, Rapid, and Freestyle (Chess960).</p>
+          </div>
+          <a href="tournaments.html#podium" class="btn btn-outline-light">See Full Podium Race →</a>
+        </div>
+
+        <div id="home-podium-grid" class="podium-grid"></div>
+      </div>
+    </section>
+
+    <!-- LIVE RANKINGS PREVIEW -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">📊 Rating-Wise Leaderboard</span>
+            <h2>Community Live Rankings</h2>
+            <p>Filter across Rapid, Blitz, Bullet, Daily, and Puzzles — or connect your Chess.com club slug to sync real-time ratings directly.</p>
+          </div>
+          <a href="rankings.html" class="btn btn-outline">Full Rankings Table →</a>
+        </div>
+
+        <div id="home-data-notice"></div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Player</th>
+                  <th>Tier</th>
+                  <th>Overall</th>
+                  <th>Rapid</th>
+                  <th>Blitz</th>
+                  <th>Bullet</th>
+                  <th>Puzzles</th>
+                </tr>
+              </thead>
+              <tbody id="home-rankings-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY ARENA SPLIT: PUZZLES + MOD BOT -->
+    <section class="section-compact">
+      <div class="container grid-2">
+        <div class="card card-vintage card-interactive" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="flex-between">
+            <span class="eyebrow amber">🧩 Interactive Board</span>
+            <span class="badge badge-teal">Playable Now</span>
+          </div>
+          <h3 style="font-size:1.75rem;">Chess Puzzles Across Every Aspect</h3>
+          <p style="color:var(--ink-secondary);">
+            Train your calculation with verified, multi-move playable puzzles spanning <strong>Tactics</strong>, <strong>Strategy</strong>, <strong>Traps</strong>, <strong>Openings</strong>, <strong>Middlegames</strong>, <strong>Endgames</strong>, and <strong>Checkmates</strong> — complete with legal move validation, hints, sound effects, and streak tracking.
+          </p>
+          <div class="flex-wrap" style="gap:6px;">
+            <span class="badge badge-espresso">Tactics</span>
+            <span class="badge badge-amber">Traps</span>
+            <span class="badge badge-teal">Openings</span>
+            <span class="badge badge-espresso">Middlegame</span>
+            <span class="badge badge-teal">Endgame</span>
+            <span class="badge badge-amber">Strategy</span>
+          </div>
+          <div class="mt-2">
+            <a href="puzzles.html" class="btn btn-primary">Open Puzzle Arena →</a>
+          </div>
+        </div>
+
+        <div class="card card-interactive" style="display:flex; flex-direction:column; gap:14px; background:linear-gradient(155deg, var(--espresso-900) 0%, #3E1812 100%); color:var(--cream-200); border:2px solid var(--teal-500); box-shadow:0 0 0 3px var(--cream-200), 0 0 0 4.5px var(--amber-500), var(--shadow-md);">
+          <div class="flex-between">
+            <span class="eyebrow teal-light">🤖 MOD-Crafted Club Bot</span>
+            <span class="badge" style="background:rgba(211,138,55,0.22); color:var(--amber-300); border-color:rgba(211,138,55,0.45);">Playable Now</span>
+          </div>
+          <h3 style="font-size:1.75rem; color:var(--cream-200);">Challenge DIESEL (Club Bot)</h3>
+          <p style="color:var(--ink-on-dark-muted);">
+            Test your prep against <strong>DIESEL</strong>, the custom bot built by <strong>Chai &amp; Checkmate MODs</strong>. Pick from three brutal strengths — <strong>2500</strong>, <strong>3000</strong>, or <strong>3500</strong> — with live eval bar, board themes, sound, and game review.
+          </p>
+          <div class="flex-wrap" style="gap:6px;">
+            <span class="badge" style="background:rgba(58,132,124,0.26); color:#A7E0D8; border-color:rgba(107,178,169,0.45);">2500 Strength</span>
+            <span class="badge" style="background:rgba(211,138,55,0.2); color:var(--amber-300); border-color:rgba(211,138,55,0.4);">3000 Strength</span>
+            <span class="badge" style="background:rgba(250,235,204,0.12); color:var(--cream-200); border-color:rgba(250,235,204,0.26);">3500 Max</span>
+          </div>
+          <div class="mt-2">
+            <a href="bot.html" class="btn btn-amber">Play DIESEL →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECENT & UPCOMING TOURNAMENTS -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow amber">⚔️ Daily • Monthly • Occasional</span>
+            <h2>Tournaments &amp; Latest Results</h2>
+            <p>From quick midnight 1+0 bullet sprints to 7-round monthly Swiss championships — every tournament feeds our all-format club race.</p>
+          </div>
+          <a href="tournaments.html" class="btn btn-outline">View All Tournaments →</a>
+        </div>
+        <div id="home-tournaments-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- CO-FOUNDERS SPOTLIGHT -->
+    <section class="section-compact">
+      <div class="container">
+        <div class="emblem-divider mb-4"><span>♟</span></div>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">👑 Leadership</span>
+            <h2>Meet the Co-Founders</h2>
+            <p>Founded by Pakistani chess players dedicated to making high-quality, welcoming competition accessible across every city and skill tier.</p>
+          </div>
+          <a href="community.html#founders" class="btn btn-outline">About the Club →</a>
+        </div>
+        <div id="home-founders-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- JOIN / MEDIA CTA -->
+    <section class="section">
+      <div class="container">
+        <div class="card card-vintage" style="padding:40px; text-align:center; background:radial-gradient(circle at 50% 0%, rgba(58,132,124,0.12), transparent 55%), var(--cream-50);">
+          <img src="assets/images/logo.png" alt="Chai & Checkmate" style="width:76px; height:76px; margin:0 auto 14px; border-radius:50%; filter:drop-shadow(0 6px 12px rgba(43,16,11,0.18));" />
+          <h2 style="font-size:clamp(1.7rem, 3vw, 2.3rem);">Ready to Pour a Cup &amp; Play Tonight?</h2>
+          <p class="text-muted mt-2" style="max-width:580px; margin-left:auto; margin-right:auto;">
+            Join our Chess.com club, catch announcements on <strong>r/PakistanChess</strong>, or reach out to join our WhatsApp rating-tier groups and dedicated women’s space.
+          </p>
+          <div class="flex-wrap mt-4" style="justify-content:center;">
+            <a href="https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate" target="_blank" rel="noopener" class="btn btn-primary btn-lg">Join on Chess.com ↗</a>
+            <a href="media-contact.html#contact-form" class="btn btn-teal btn-lg">Contact &amp; Join Info</a>
+            <a href="media-contact.html" class="btn btn-outline btn-lg">Media &amp; Brand Kit</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, initials, formatDate, renderDataNotice, renderPodiumCards } = window.CCUI;
+      initShell('home');
+
+      function render() {
+        const st = window.CCData.getState();
+        const podium = window.CCData.computeMonthlyPodium();
+
+        document.getElementById('home-podium-title').textContent = `${st.meta.currentMonthLabel} — Top 3 Overall`;
+        renderPodiumCards(document.getElementById('home-podium-grid'), podium);
+        renderDataNotice(document.getElementById('home-data-notice'));
+
+        // Top 6 rankings preview
+        const ranked = st.players
+          .map(p => Object.assign({}, p, { overall: window.CCData.computeOverallRating(p) }))
+          .sort((a, b) => b.overall - a.overall)
+          .slice(0, 6);
+
+        document.getElementById('home-rankings-body').innerHTML = ranked.map((p, i) => {
+          const rank = i + 1;
+          const tier = window.CCData.getTierLabel(p.overall);
+          return `
+            <tr>
+              <td><span class="rank-num ${rank <= 3 ? 'r' + rank : ''}">${rank}</span></td>
+              <td>
+                <div class="player-cell">
+                  <div class="player-avatar">${escapeHtml(initials(p.displayName))}</div>
+                  <div>
+                    <div class="player-name">
+                      ${escapeHtml(p.displayName)}
+                      ${p.role === 'Co-Founder' ? '<span class="badge badge-espresso">Founder</span>' : ''}
+                      ${p.role === 'MOD' ? '<span class="badge badge-teal">MOD</span>' : ''}
+                    </div>
+                    <div class="player-meta">${escapeHtml(p.city)}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge ${tier.badge}">${tier.name}</span></td>
+              <td class="elo-cell"><span class="elo-primary">${p.overall || '—'}</span></td>
+              <td class="elo-cell">${p.rapid || '—'}</td>
+              <td class="elo-cell">${p.blitz || '—'}</td>
+              <td class="elo-cell">${p.bullet || '—'}</td>
+              <td class="elo-cell text-muted">${p.puzzles || '—'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Featured 3 tournaments (mix of upcoming + completed)
+        const feat = [
+          st.tournaments.find(t => t.status === 'upcoming'),
+          st.tournaments.find(t => t.type === 'monthly' && t.status === 'completed'),
+          st.tournaments.find(t => t.category === 'freestyle' && t.status === 'completed')
+        ].filter(Boolean);
+
+        const homeTG = document.getElementById('home-tournaments-grid');
+        if (!feat.length) {
+          homeTG.innerHTML = `
+            <div class="card" style="grid-column:1 / -1; text-align:center; padding:34px;">
+              <div style="font-size:1.9rem;">⚔️</div>
+              <h3 class="mt-2" style="font-size:1.3rem;">No Tournaments Posted Yet</h3>
+              <p class="text-muted mt-1" style="max-width:500px; margin-left:auto; margin-right:auto; font-size:0.92rem;">
+                Check back soon for upcoming Daily, Monthly, and Occasional events — or sign in as a Co-Founder, Senior Moderator, or Moderator to add the first tournament!
+              </p>
+              <a href="tournaments.html" class="btn btn-primary btn-sm mt-3">Go to Tournaments →</a>
+            </div>
+          `;
+        } else {
+          homeTG.innerHTML = feat.map(t => {
+          const winners = (t.results || []).slice(0, 3);
+          return `
+            <article class="tournament-card fmt-${t.category}">
+              <div class="tournament-top">
+                <span class="badge badge-${t.category}">${escapeHtml(t.category)}</span>
+                <span class="badge ${t.status === 'upcoming' ? 'badge-teal' : 'badge-espresso'}">${t.status === 'upcoming' ? 'Upcoming' : t.type}</span>
+              </div>
+              <h3>${escapeHtml(t.title)}</h3>
+              <p class="text-muted" style="font-size:0.87rem;">${escapeHtml(t.notes)}</p>
+              <div class="tournament-info">
+                <span>📅 ${formatDate(t.date)}</span>
+                <span>⏱ ${escapeHtml(t.timeControl)}</span>
+                <span>👥 ${t.playersCount} players</span>
+              </div>
+              ${winners.length ? `
+                <div class="mini-winners">
+                  ${winners.map(w => `
+                    <div class="mini-winner-row">
+                      <span><strong>#${w.rank}</strong> ${escapeHtml(window.CCData.getDisplayName(w.username).replace(' (Sample)', ''))}</span>
+                      <span class="mono text-teal" style="font-weight:700;">${escapeHtml(w.score)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="mini-winners">
+                  <div class="mini-winner-row"><span class="text-muted">Starts ${escapeHtml(t.timePKT)}</span><span class="badge badge-teal">Open</span></div>
+                </div>
+              `}
+              <a href="tournaments.html" class="btn btn-outline btn-sm" style="width:100%;">
+                ${winners.length ? 'View Standings' : 'Tournament Details'}
+              </a>
+            </article>
+          `;
+        }).join('');
+        }
+
+        // Co-founders
+        document.getElementById('home-founders-grid').innerHTML = st.founders.map(f => `
+          <article class="founder-card">
+            <div class="founder-head">
+              <div class="founder-avatar ${f.accent === 'teal' ? 'teal' : ''}">${escapeHtml(f.initials)}</div>
+              <div>
+                <span class="badge ${f.accent === 'teal' ? 'badge-teal' : 'badge-amber'}">${escapeHtml(f.role)}</span>
+                <h3 style="font-size:1.55rem; margin-top:4px;">${escapeHtml(f.handle)}</h3>
+                <div class="mono text-muted" style="font-size:0.82rem; font-weight:600;">${escapeHtml(f.peakDisplay)}</div>
+              </div>
+            </div>
+            <p style="color:var(--ink-secondary); font-size:0.94rem;">${escapeHtml(f.bio)}</p>
+            <div class="flex-wrap" style="gap:6px;">
+              ${f.highlights.map(h => `<span class="badge badge-espresso">${escapeHtml(h)}</span>`).join('')}
+            </div>
+          </article>
+        `).join('');
+      }
+
+      render();
+      window.addEventListener('cc:data-updated', render);
+    })();
+  </script>
+</body>
+</html>

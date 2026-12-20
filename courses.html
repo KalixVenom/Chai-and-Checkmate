@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Courses — Chai &amp; Checkmate</title>
+  <meta name="description" content="Structured chess courses from Beginner to Advanced covering Openings, Tactics, Endgames, and Strategy curated by Chai & Checkmate coaches." />
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container flex-between">
+        <div>
+          <span class="eyebrow teal">🎓 Structured Learning</span>
+          <h1>Chai &amp; Checkmate Courses</h1>
+          <p>Step-by-step lessons built by our Co-Founders, Moderators, and Collaborators — with visual board diagrams, key takeaways, and progress tracking across every skill tier.</p>
+        </div>
+        <div id="courses-hero-cta"></div>
+      </div>
+    </section>
+
+    <section class="section-compact">
+      <div class="container">
+        <div id="courses-staff-bar"></div>
+
+        <div class="toolbar">
+          <div class="pill-tabs" id="course-level-tabs">
+            <button class="pill-tab active" data-lvl="All">All Levels</button>
+            <button class="pill-tab" data-lvl="Beginner">Beginner</button>
+            <button class="pill-tab" data-lvl="Club">Club</button>
+            <button class="pill-tab" data-lvl="Intermediate">Intermediate</button>
+            <button class="pill-tab" data-lvl="Advanced">Advanced</button>
+          </div>
+          <select id="course-cat-filter" class="select" style="width:auto; min-width:170px;" aria-label="Filter by topic">
+            <option value="All">All Topics</option>
+            <option value="Openings">Openings</option>
+            <option value="Tactics">Tactics</option>
+            <option value="Endgames">Endgames</option>
+            <option value="Strategy">Strategy</option>
+            <option value="Traps">Traps</option>
+          </select>
+        </div>
+
+        <div id="courses-grid" class="grid-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/chess-core.js"></script>
+  <script src="assets/js/courses-data.js"></script>
+  <script>
+    (function () {
+      const { initShell, escapeHtml, toast, openModal, closeModal } = window.CCUI;
+      const C = window.CCChess;
+      initShell('courses');
+
+      const GUEST_PROG_KEY = 'cc_guest_course_progress_v1';
+      let lvlFilter = 'All';
+      let catFilter = 'All';
+
+      function getCompletedMap() {
+        const u = window.CCAuth.getCurrentUser();
+        if (u) return u.completedLessons || {};
+        try { return JSON.parse(localStorage.getItem(GUEST_PROG_KEY) || '{}'); } catch (_) { return {}; }
+      }
+
+      function toggleDone(courseId, lessonId) {
+        const u = window.CCAuth.getCurrentUser();
+        if (u) return window.CCAuth.toggleLessonComplete(courseId, lessonId);
+        const map = getCompletedMap();
+        const k = `${courseId}:${lessonId}`;
+        if (map[k]) delete map[k]; else map[k] = true;
+        try { localStorage.setItem(GUEST_PROG_KEY, JSON.stringify(map)); } catch (_) {}
+        return !!map[k];
+      }
+
+      function renderMiniBoard(fen) {
+        let s;
+        try { s = C.parseFEN(fen); } catch (_) { return `<div class="text-muted" style="font-size:0.8rem;">Invalid FEN diagram.</div>`; }
+        let cells = '';
+        for (let r = 0; r < 8; r++) {
+          for (let f = 0; f < 8; f++) {
+            const p = s.board[r][f];
+            const cls = (r + f) % 2 === 0 ? 'l' : 'd';
+            cells += `<div class="mini-sq ${cls}">${p ? C.pieceSVG(p) : ''}</div>`;
+          }
+        }
+        return `<div class="mini-board-grid" aria-label="Chess position diagram">${cells}</div>`;
+      }
+
+      function openCourseModal(courseId, lessonIdx = 0) {
+        const course = window.CCData.getAllCourses().find(c => c.id === courseId);
+        if (!course) return;
+        const canEdit = window.CCAuth.isContributor();
+        const lessons = course.lessons || [];
+        const lesson = lessons[lessonIdx] || null;
+        const doneMap = getCompletedMap();
+        const isDone = lesson && !!doneMap[`${course.id}:${lesson.id}`];
+
+        openModal(`
+          <div class="flex-between" style="padding-right:34px;">
+            <div class="flex-wrap" style="gap:6px;">
+              <span class="badge badge-teal">${escapeHtml(course.level)}</span>
+              <span class="badge badge-amber">${escapeHtml(course.category)}</span>
+            </div>
+            <span class="text-muted" style="font-size:0.8rem;">By <strong>${escapeHtml(course.instructor)}</strong></span>
+          </div>
+          <h2 class="mt-2" style="font-size:1.6rem;">${escapeHtml(course.title)}</h2>
+
+          <div class="pill-tabs mt-3" style="max-width:100%; overflow-x:auto;">
+            ${lessons.map((l, idx) => {
+              const d = !!doneMap[`${course.id}:${l.id}`];
+              return `<button type="button" class="pill-tab ${idx === lessonIdx ? 'active' : ''}" data-lidx="${idx}">${d ? '✔ ' : ''}Lesson ${idx + 1}</button>`;
+            }).join('')}
+            ${canEdit ? `<button type="button" class="pill-tab teal" id="btn-add-lesson-inline">+ Lesson</button>` : ''}
+          </div>
+
+          ${lesson ? `
+            <div class="grid-2 mt-3" style="gap:20px; align-items:start;">
+              <div>
+                ${renderMiniBoard(lesson.fen || course.fen)}
+                <div class="mono text-muted mt-1" style="font-size:0.72rem; text-align:center;">${escapeHtml(lesson.duration)}</div>
+              </div>
+              <div>
+                <h3 style="font-size:1.22rem;">${escapeHtml(lesson.title)}</h3>
+                <p class="mt-2" style="font-size:0.93rem; color:var(--ink-secondary);">${escapeHtml(lesson.body)}</p>
+                ${(lesson.takeaways || []).length ? `
+                  <div class="card mt-3" style="padding:12px 14px; background:var(--cream-50);">
+                    <strong style="font-size:0.76rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--teal-700);">Key Takeaways</strong>
+                    <ul style="margin-top:6px; padding-left:18px; display:grid; gap:5px; font-size:0.86rem;">
+                      ${lesson.takeaways.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+                <div class="flex-wrap mt-3" style="gap:8px;">
+                  <button type="button" id="btn-toggle-done" class="btn ${isDone ? 'btn-teal' : 'btn-primary'} btn-sm">${isDone ? '✔ Completed' : 'Mark Lesson Complete'}</button>
+                  ${lessonIdx + 1 < lessons.length ? `<button type="button" id="btn-next-lesson" class="btn btn-amber btn-sm">Next Lesson →</button>` : ''}
+                  ${canEdit ? `<button type="button" id="btn-del-lesson" class="btn btn-ghost btn-sm" style="color:var(--danger);">Delete</button>` : ''}
+                </div>
+              </div>
+            </div>
+          ` : `<p class="text-muted mt-3">No lessons added yet.</p>`}
+        `, '820px');
+
+        document.querySelectorAll('[data-lidx]').forEach(b => {
+          b.addEventListener('click', () => openCourseModal(courseId, Number(b.dataset.lidx)));
+        });
+        const nextBtn = document.getElementById('btn-next-lesson');
+        if (nextBtn) nextBtn.addEventListener('click', () => openCourseModal(courseId, lessonIdx + 1));
+        const doneBtn = document.getElementById('btn-toggle-done');
+        if (doneBtn && lesson) {
+          doneBtn.addEventListener('click', () => {
+            const nowDone = toggleDone(course.id, lesson.id);
+            toast(nowDone ? 'Lesson marked complete!' : 'Marked incomplete.');
+            render();
+            openCourseModal(courseId, lessonIdx);
+          });
+        }
+        const delBtn = document.getElementById('btn-del-lesson');
+        if (delBtn && lesson) {
+          delBtn.addEventListener('click', () => {
+            if (!confirm(`Delete "${lesson.title}"?`)) return;
+            window.CCData.deleteLessonFromCourse(course.id, lesson.id);
+            toast('Lesson deleted.');
+            openCourseModal(courseId, 0);
+          });
+        }
+        const addLBtn = document.getElementById('btn-add-lesson-inline');
+        if (addLBtn) addLBtn.addEventListener('click', () => openLessonForm(courseId));
+      }
+
+      function openCourseForm(existing) {
+        openModal(`
+          <span class="eyebrow amber">${existing ? 'Edit Course' : 'New Course'}</span>
+          <h2 class="mt-2" style="font-size:1.6rem;">${existing ? 'Update Course Details' : 'Create Club Course'}</h2>
+          <form id="course-form" class="mt-3">
+            <div class="form-group">
+              <label class="form-label" for="cf-title">Course Title *</label>
+              <input id="cf-title" class="input" required value="${escapeHtml(existing?.title || '')}" placeholder="e.g. Mastering the Sicilian Defense" />
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="cf-lvl">Level</label>
+                <select id="cf-lvl" class="select">
+                  ${['Beginner','Club','Intermediate','Advanced'].map(l => `<option ${existing?.level === l ? 'selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cf-cat">Topic</label>
+                <select id="cf-cat" class="select">
+                  ${['Openings','Tactics','Endgames','Strategy','Traps'].map(c => `<option ${existing?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cf-inst">Instructor</label>
+                <input id="cf-inst" class="input" value="${escapeHtml(existing?.instructor || window.CCAuth.getCurrentUser()?.displayName || 'Club Coach')}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cf-fen">Cover Diagram FEN</label>
+              <input id="cf-fen" class="input mono" value="${escapeHtml(existing?.fen || 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cf-sum">Summary *</label>
+              <textarea id="cf-sum" class="textarea" required style="min-height:80px;">${escapeHtml(existing?.summary || '')}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">${existing ? 'Save Changes' : 'Create Course'}</button>
+          </form>
+        `, '620px');
+        document.getElementById('course-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const saved = window.CCData.addOrUpdateCourse({
+            id: existing?.id,
+            title: document.getElementById('cf-title').value,
+            level: document.getElementById('cf-lvl').value,
+            category: document.getElementById('cf-cat').value,
+            instructor: document.getElementById('cf-inst').value,
+            fen: document.getElementById('cf-fen').value,
+            summary: document.getElementById('cf-sum').value
+          });
+          closeModal();
+          toast(`Saved course: ${saved.title}`);
+        });
+      }
+
+      function openLessonForm(courseId) {
+        openModal(`
+          <span class="eyebrow">Add Lesson</span>
+          <h2 class="mt-2" style="font-size:1.55rem;">New Course Lesson</h2>
+          <form id="lesson-form" class="mt-3">
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label class="form-label" for="lf-title">Lesson Title *</label>
+                <input id="lf-title" class="input" required placeholder="e.g. 5. Controlling the d-file" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="lf-dur">Duration</label>
+                <input id="lf-dur" class="input" value="10 min" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="lf-fen">Position Diagram FEN</label>
+              <input id="lf-fen" class="input mono" placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="lf-body">Lesson Explanation *</label>
+              <textarea id="lf-body" class="textarea" required style="min-height:90px;"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="lf-tk">Key Takeaways (one per line)</label>
+              <textarea id="lf-tk" class="textarea" style="min-height:70px;" placeholder="Keep pieces active&#10;Watch for back-rank weaknesses"></textarea>
+            </div>
+            <button type="submit" class="btn btn-teal" style="width:100%;">Add Lesson to Course</button>
+          </form>
+        `, '580px');
+        document.getElementById('lesson-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          window.CCData.addLessonToCourse(courseId, {
+            title: document.getElementById('lf-title').value,
+            duration: document.getElementById('lf-dur').value,
+            fen: document.getElementById('lf-fen').value,
+            body: document.getElementById('lf-body').value,
+            takeaways: document.getElementById('lf-tk').value
+          });
+          toast('Lesson added!');
+          openCourseModal(courseId, 0);
+        });
+      }
+
+      function render() {
+        const canEdit = window.CCAuth.isContributor();
+        const isStaff = window.CCAuth.isStaff();
+        const courses = window.CCData.getAllCourses();
+        const doneMap = getCompletedMap();
+
+        document.getElementById('courses-hero-cta').innerHTML = canEdit
+          ? `<button id="btn-hero-add-course" class="btn btn-teal btn-lg">+ Add Course</button>`
+          : `<a href="puzzles.html" class="btn btn-amber btn-lg">Practice Puzzles →</a>`;
+
+        const heroBtn = document.getElementById('btn-hero-add-course');
+        if (heroBtn) heroBtn.addEventListener('click', () => openCourseForm(null));
+
+        document.getElementById('courses-staff-bar').innerHTML = canEdit ? `
+          <div class="staff-bar">
+            <span><strong>Contributor Controls Active:</strong> You can add courses, edit lessons, and upload new board diagrams.</span>
+            <button id="btn-bar-add-course" class="btn btn-primary btn-sm">+ Create Course</button>
+          </div>
+        ` : '';
+        const barBtn = document.getElementById('btn-bar-add-course');
+        if (barBtn) barBtn.addEventListener('click', () => openCourseForm(null));
+
+        const filtered = courses.filter(c =>
+          (lvlFilter === 'All' || c.level === lvlFilter) &&
+          (catFilter === 'All' || c.category === catFilter)
+        );
+
+        const grid = document.getElementById('courses-grid');
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; padding:36px;"><p class="text-muted">No courses match your filters.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(c => {
+          const total = (c.lessons || []).length;
+          const completed = (c.lessons || []).filter(l => doneMap[`${c.id}:${l.id}`]).length;
+          const pct = total ? Math.round((completed / total) * 100) : 0;
+          return `
+            <article class="card card-interactive" style="display:flex; flex-direction:column; gap:14px;">
+              <div style="display:grid; grid-template-columns:132px minmax(0,1fr); gap:16px; align-items:start;">
+                ${renderMiniBoard(c.fen)}
+                <div>
+                  <div class="flex-wrap" style="gap:6px;">
+                    <span class="badge ${c.level === 'Beginner' ? 'badge-sample' : c.level === 'Club' ? 'badge-amber' : c.level === 'Intermediate' ? 'badge-teal' : 'badge-espresso'}">${escapeHtml(c.level)}</span>
+                    <span class="badge badge-espresso">${escapeHtml(c.category)}</span>
+                  </div>
+                  <h2 class="mt-2" style="font-size:1.35rem;">${escapeHtml(c.title)}</h2>
+                  <div class="text-muted mt-1" style="font-size:0.8rem;">By <strong>${escapeHtml(c.instructor)}</strong> • ${total} lesson${total === 1 ? '' : 's'}</div>
+                  <p class="text-muted mt-2" style="font-size:0.88rem;">${escapeHtml(c.summary)}</p>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex-between" style="font-size:0.78rem; font-weight:700; margin-bottom:5px;">
+                  <span class="text-teal">${completed} / ${total} completed</span>
+                  <span class="mono">${pct}%</span>
+                </div>
+                <div class="course-progress-bar"><div class="course-progress-fill" style="width:${pct}%;"></div></div>
+              </div>
+
+              <div class="flex-wrap" style="gap:8px; margin-top:auto;">
+                <button class="btn btn-primary btn-sm btn-open-course" data-cid="${escapeHtml(c.id)}" style="flex:1;">
+                  ${completed > 0 && completed < total ? 'Continue Course →' : completed === total && total > 0 ? 'Review Course' : 'Start Course →'}
+                </button>
+                ${canEdit ? `<button class="btn btn-outline btn-sm btn-edit-course" data-cid="${escapeHtml(c.id)}">Edit</button>` : ''}
+                ${isStaff ? `<button class="btn btn-ghost btn-sm btn-del-course" data-cid="${escapeHtml(c.id)}" style="color:var(--danger);">Delete</button>` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.btn-open-course').forEach(b => b.addEventListener('click', () => openCourseModal(b.dataset.cid, 0)));
+        grid.querySelectorAll('.btn-edit-course').forEach(b => b.addEventListener('click', () => {
+          const found = courses.find(x => x.id === b.dataset.cid);
+          if (found) openCourseForm(found);
+        }));
+        grid.querySelectorAll('.btn-del-course').forEach(b => b.addEventListener('click', () => {
+          if (!confirm('Delete this course permanently?')) return;
+          window.CCData.deleteCourse(b.dataset.cid);
+          toast('Course deleted.');
+        }));
+      }
+
+      document.getElementById('course-level-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.pill-tab');
+        if (!b) return;
+        lvlFilter = b.dataset.lvl;
+        document.querySelectorAll('#course-level-tabs .pill-tab').forEach(x => x.classList.toggle('active', x === b));
+        render();
+      });
+      document.getElementById('course-cat-filter').addEventListener('change', (e) => {
+        catFilter = e.target.value;
+        render();
+      });
+
+      render();
+      window.addEventListener('cc:data-updated', render);
+      window.addEventListener('cc:auth-changed', render);
+    })();
+  </script>
+</body>
+</html>
