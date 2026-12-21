@@ -143,6 +143,94 @@
     try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (_) {}
   }
 
+  // ---- Supabase Cloud Sync Helpers (cc_users) ----
+  function rowToUser(row) {
+    return {
+      id: row.id,
+      email: normalizeEmail(row.email),
+      displayName: row.display_name || normalizeEmail(row.email).split('@')[0],
+      role: ROLE_META[row.role] ? row.role : 'member',
+      salt: row.salt,
+      passwordHash: row.password_hash,
+      verified: row.verified !== false,
+      createdAt: row.created_at || new Date().toISOString(),
+      city: row.city || 'Pakistan',
+      bio: row.bio || '',
+      chessCom: Object.assign({ username: '', avatar: '', country: '', title: '', verifiedAt: null, rapid: 0, blitz: 0, bullet: 0, daily: 0, puzzles: 0, peak: 0 }, row.chess_com || {}),
+      completedLessons: Object.assign({}, row.completed_lessons || {})
+    };
+  }
+
+  function userToRow(u) {
+    return {
+      id: u.id,
+      email: normalizeEmail(u.email),
+      display_name: u.displayName || normalizeEmail(u.email).split('@')[0],
+      role: ROLE_META[u.role] ? u.role : 'member',
+      salt: u.salt,
+      password_hash: u.passwordHash,
+      verified: u.verified !== false,
+      city: u.city || 'Pakistan',
+      bio: u.bio || '',
+      chess_com: u.chessCom || {},
+      completed_lessons: u.completedLessons || {},
+      created_at: u.createdAt || new Date().toISOString()
+    };
+  }
+
+  let cloudSyncReady = false;
+  async function syncUsersFromCloud(opts = {}) {
+    if (!window.CCSupabase || !window.CCSupabase.isConfigured()) return loadUsers();
+    try {
+      const rows = await window.CCSupabase.request('cc_users?select=*&order=created_at.asc');
+      if (Array.isArray(rows) && rows.length) {
+        const cloudUsers = rows.map(rowToUser);
+        DEFAULT_USERS.forEach(seed => {
+          if (!cloudUsers.some(u => normalizeEmail(u.email) === normalizeEmail(seed.email))) {
+            cloudUsers.unshift(clone(seed));
+          }
+        });
+        const prevRaw = localStorage.getItem(USERS_KEY) || '';
+        const nextRaw = JSON.stringify(cloudUsers);
+        saveUsers(cloudUsers);
+        cloudSyncReady = true;
+        if (prevRaw !== nextRaw && !opts.silent) {
+          window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: getCurrentUser(), synced: true } }));
+        }
+        return cloudUsers;
+      }
+      cloudSyncReady = true;
+    } catch (err) {
+      if (window.console && console.warn) console.warn('[CCAuth] Supabase sync skipped:', err.message);
+    }
+    return loadUsers();
+  }
+
+  async function upsertUserInCloud(user) {
+    if (!window.CCSupabase || !window.CCSupabase.isConfigured()) return;
+    try {
+      await window.CCSupabase.request('cc_users?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(userToRow(user))
+      });
+    } catch (err) {
+      if (window.console && console.warn) console.warn('[CCAuth] Supabase save failed:', err.message);
+    }
+  }
+
+  async function deleteUserInCloud(userId) {
+    if (!window.CCSupabase || !window.CCSupabase.isConfigured()) return;
+    try {
+      await window.CCSupabase.request(`cc_users?id=eq.${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' }
+      });
+    } catch (err) {
+      if (window.console && console.warn) console.warn('[CCAuth] Supabase delete failed:', err.message);
+    }
+  }
+
   function getSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
@@ -291,6 +379,7 @@
   async function startSignIn(email, password) {
     const cleanEmail = normalizeEmail(email);
     if (!cleanEmail || !password) throw new Error('Please enter both your email and password.');
+    await syncUsersFromCloud({ silent: true });
     const user = findRawUserByEmail(cleanEmail);
     if (!user) throw new Error('No account found for that email address.');
     const candidate = await hashPassword(password, user.salt);
@@ -317,6 +406,7 @@
     if (!password || password.length < 8) {
       throw new Error('Password must be at least 8 characters long.');
     }
+    await syncUsersFromCloud({ silent: true });
     if (findRawUserByEmail(cleanEmail)) {
       throw new Error('An account with this email already exists. Please sign in instead.');
     }
@@ -339,6 +429,7 @@
   async function startForgotPassword(email) {
     const cleanEmail = normalizeEmail(email);
     if (!cleanEmail) throw new Error('Please enter your account email address.');
+    await syncUsersFromCloud({ silent: true });
     const user = findRawUserByEmail(cleanEmail);
     if (!user) throw new Error('No account found for that email address.');
 
@@ -388,6 +479,7 @@
       if (!u) throw new Error('Account no longer exists.');
       u.verified = true;
       saveUsers(users);
+      upsertUserInCloud(u);
       pendingOTP = null;
       setSession(u);
       return { purpose: 'signin', user: sanitizeUser(u) };
@@ -398,7 +490,7 @@
         id: 'u-' + Date.now() + '-' + randomHex(3),
         email: pendingOTP.email,
         displayName: pendingOTP.email.split('@')[0],
-        role: 'member',
+        role: 'member', // Default position for all new public signups
         salt: pendingOTP.salt,
         passwordHash: pendingOTP.passwordHash,
         verified: true,
@@ -410,6 +502,7 @@
       };
       users.push(newUser);
       saveUsers(users);
+      upsertUserInCloud(newUser);
       pendingOTP = null;
       setSession(newUser);
       return { purpose: 'signup', user: sanitizeUser(newUser) };
@@ -436,6 +529,7 @@
     u.salt = randomHex(16);
     u.passwordHash = await hashPassword(newPassword, u.salt);
     saveUsers(users);
+    await upsertUserInCloud(u);
     pendingOTP = null;
     setSession(u);
     return sanitizeUser(u);
@@ -467,6 +561,7 @@
     }
 
     saveUsers(users);
+    await upsertUserInCloud(u);
     window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: sanitizeUser(u) } }));
     return sanitizeUser(u);
   }
@@ -515,6 +610,7 @@
       if (u) {
         u.chessCom = chessCom;
         saveUsers(users);
+        upsertUserInCloud(u);
         window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: sanitizeUser(u) } }));
       }
     }
@@ -532,6 +628,7 @@
     if (u.completedLessons[key]) delete u.completedLessons[key];
     else u.completedLessons[key] = true;
     saveUsers(users);
+    upsertUserInCloud(u);
     window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: sanitizeUser(u) } }));
     return !!u.completedLessons[key];
   }
@@ -544,6 +641,7 @@
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('Enter a valid email.');
     if (!password || password.length < 8) throw new Error('Password must be at least 8 characters.');
     if (!ROLE_META[role]) throw new Error('Invalid role.');
+    await syncUsersFromCloud({ silent: true });
     const users = loadUsers();
     if (users.some(u => normalizeEmail(u.email) === cleanEmail)) throw new Error('An account with this email already exists.');
 
@@ -565,6 +663,7 @@
     };
     users.push(newUser);
     saveUsers(users);
+    await upsertUserInCloud(newUser);
     window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: getCurrentUser() } }));
     return sanitizeUser(newUser);
   }
@@ -583,6 +682,7 @@
     }
     u.role = newRole;
     saveUsers(users);
+    upsertUserInCloud(u);
     window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: getCurrentUser() } }));
     return sanitizeUser(u);
   }
@@ -597,6 +697,7 @@
     u.salt = randomHex(16);
     u.passwordHash = await hashPassword(newPassword, u.salt);
     saveUsers(users);
+    await upsertUserInCloud(u);
     return sanitizeUser(u);
   }
 
@@ -613,12 +714,20 @@
       throw new Error('Cannot remove the last remaining Co-Founder.');
     }
     saveUsers(users.filter(x => x.id !== userId));
+    deleteUserInCloud(userId);
     window.dispatchEvent(new CustomEvent('cc:auth-changed', { detail: { user: getCurrentUser() } }));
+  }
+
+  // Kick off background cloud sync on load so Account & Role Management stays live across devices
+  if (typeof window !== 'undefined' && window.CCSupabase && window.CCSupabase.isConfigured()) {
+    syncUsersFromCloud();
   }
 
   window.CCAuth = {
     ROLE_META,
     SENIOR_MOD_MANAGEABLE_ROLES,
+    syncUsersFromCloud,
+    isCloudConnected: () => !!(window.CCSupabase && window.CCSupabase.isConfigured()),
     getCurrentUser,
     listUsers,
     hasRole,

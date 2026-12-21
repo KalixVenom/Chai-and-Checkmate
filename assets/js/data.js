@@ -247,6 +247,46 @@
 
   let state = mergeData();
 
+  // ---- Supabase Cloud Sync Helpers (cc_store) ----
+  async function syncFromCloud(opts = {}) {
+    if (!window.CCSupabase || !window.CCSupabase.isConfigured()) return state;
+    try {
+      const rows = await window.CCSupabase.request('cc_store?key=eq.club_state&select=value');
+      if (Array.isArray(rows) && rows.length && rows[0].value && typeof rows[0].value === 'object') {
+        const cloudOv = rows[0].value;
+        const prevRaw = localStorage.getItem(STORAGE_KEY) || '';
+        const nextRaw = JSON.stringify(cloudOv);
+        if (Object.keys(cloudOv).length) {
+          try { localStorage.setItem(STORAGE_KEY, nextRaw); } catch (_) {}
+          state = mergeData();
+          if (prevRaw !== nextRaw && !opts.silent) {
+            window.dispatchEvent(new CustomEvent('cc:data-updated', { detail: state }));
+          }
+        }
+      }
+    } catch (err) {
+      if (window.console && console.warn) console.warn('[CCData] Supabase sync skipped:', err.message);
+    }
+    return state;
+  }
+
+  async function pushOverridesToCloud(obj) {
+    if (!window.CCSupabase || !window.CCSupabase.isConfigured()) return;
+    try {
+      await window.CCSupabase.request('cc_store?on_conflict=key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          key: 'club_state',
+          value: obj || {},
+          updated_at: new Date().toISOString()
+        })
+      });
+    } catch (err) {
+      if (window.console && console.warn) console.warn('[CCData] Supabase save failed:', err.message);
+    }
+  }
+
   function saveOverrides(partial) {
     const current = loadOverrides() || {};
     const next = Object.assign({}, current, partial);
@@ -254,6 +294,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch (_) {}
     state = mergeData();
+    pushOverridesToCloud(next);
     window.dispatchEvent(new CustomEvent('cc:data-updated', { detail: state }));
     return state;
   }
@@ -261,8 +302,13 @@
   function resetOverrides() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     state = deepClone(DEFAULT_DATA);
+    pushOverridesToCloud({});
     window.dispatchEvent(new CustomEvent('cc:data-updated', { detail: state }));
     return state;
+  }
+
+  if (typeof window !== 'undefined' && window.CCSupabase && window.CCSupabase.isConfigured()) {
+    syncFromCloud();
   }
 
   function getPlayerByUsername(username) {
@@ -655,6 +701,7 @@
 
   window.CCData = {
     getState: () => state,
+    syncFromCloud,
     saveOverrides,
     resetOverrides,
     getPlayerByUsername,

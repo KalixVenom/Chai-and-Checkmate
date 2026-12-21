@@ -30,8 +30,9 @@
 
   <footer id="site-footer"></footer>
 
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/auth.js?v=20261221"></script>
+  <script src="assets/js/supabase-config.js?v=20261222"></script>
+  <script src="assets/js/data.js?v=20261222"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/ui.js"></script>
   <script>
     (function () {
@@ -207,7 +208,10 @@
                       ? 'Create accounts for any role (Co-Founder, Senior Moderator, Moderator, Collaborator, Member) — promote, demote, reset passwords, or remove any account.'
                       : 'Create, promote, demote, reset passwords, and remove Moderator, Collaborator, and Member accounts.'}</p>
                   </div>
-                  <button id="btn-admin-add-user" class="btn btn-primary">+ Create Account</button>
+                  <div class="flex-wrap" style="gap:8px;">
+                    <button id="btn-admin-refresh-users" class="btn btn-outline btn-sm" title="Sync latest accounts from Supabase">↻ Refresh</button>
+                    <button id="btn-admin-add-user" class="btn btn-primary">+ Create Account</button>
+                  </div>
                 </div>
 
                 <div class="table-card">
@@ -362,6 +366,16 @@
 
         // Bind Co-Founder & Senior Moderator account actions
         if (canManageAccounts) {
+          const refreshBtn = document.getElementById('btn-admin-refresh-users');
+          if (refreshBtn) {
+            refreshBtn.addEventListener('click', async () => {
+              refreshBtn.disabled = true;
+              refreshBtn.textContent = 'Syncing...';
+              await window.CCAuth.syncUsersFromCloud();
+              toast('Synced latest accounts from database!');
+              render();
+            });
+          }
           document.getElementById('btn-admin-add-user').addEventListener('click', () => {
             openModal(`
               <span class="eyebrow amber">${isCF ? 'Co-Founder Action' : 'Senior Moderator Action'}</span>
