@@ -403,7 +403,7 @@
     if (!cleanSlug) throw new Error('Please enter a valid Chess.com club slug (e.g. from chess.com/club/YOUR-SLUG).');
 
     const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
-    const maxMembers = options.maxMembers || 40;
+    const maxMembers = options.maxMembers || 200;
 
     onProgress(`Fetching members for "${cleanSlug}"...`);
     const memberRes = await fetch(`https://api.chess.com/pub/club/${encodeURIComponent(cleanSlug)}/members`);
