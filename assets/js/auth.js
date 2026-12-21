@@ -224,17 +224,24 @@
     return ROLE_META[role] || ROLE_META.member;
   }
 
-  // Email OTP delivery config (defaults to EmailJS; falls back to Demo Preview if keys aren't set yet)
+  // Email OTP delivery config (EmailJS Direct active by default)
   function getEmailConfig() {
     const defaults = {
       provider: 'emailjs',
       endpointUrl: '/api/send-otp',
-      emailJsServiceId: '',
-      emailJsTemplateId: '',
-      emailJsPublicKey: ''
+      emailJsServiceId: 'service_p72xwct',
+      emailJsTemplateId: 'template_91r5boa',
+      emailJsPublicKey: 'M1zs8QiAyKthiI9L4'
     };
     try {
-      return Object.assign(defaults, JSON.parse(localStorage.getItem(EMAIL_CFG_KEY) || '{}'));
+      const saved = JSON.parse(localStorage.getItem(EMAIL_CFG_KEY) || '{}');
+      return {
+        provider: saved.provider || defaults.provider,
+        endpointUrl: saved.endpointUrl || defaults.endpointUrl,
+        emailJsServiceId: saved.emailJsServiceId || defaults.emailJsServiceId,
+        emailJsTemplateId: saved.emailJsTemplateId || defaults.emailJsTemplateId,
+        emailJsPublicKey: saved.emailJsPublicKey || defaults.emailJsPublicKey
+      };
     } catch (_) {
       return defaults;
     }
