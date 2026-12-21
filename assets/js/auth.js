@@ -27,7 +27,7 @@
 (function () {
   const USERS_KEY = 'cc_auth_users_v1';
   const SESSION_KEY = 'cc_auth_session_v1';
-  const EMAIL_CFG_KEY = 'cc_email_otp_cfg_v1';
+  const EMAIL_CFG_KEY = 'cc_email_otp_cfg_v2';
   const OTP_TTL_MS = 5 * 60 * 1000;
 
   const ROLE_META = {
