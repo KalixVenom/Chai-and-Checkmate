@@ -87,21 +87,43 @@
   }
 
   function openSettingsModal() {
+    const canEdit = window.CCAuth && window.CCAuth.canManageUsers();
     const st = window.CCData.getState();
     const isLive = st.meta.dataMode === 'live';
     const lastSync = st.meta.lastSyncedAt ? new Date(st.meta.lastSyncedAt).toLocaleString() : 'Never';
+    if (!canEdit) {
+      openModal(`
+        <span class="eyebrow amber">Restricted Settings</span>
+        <h2 class="mt-2" style="font-size:1.65rem;">Co-Founder &amp; Senior Moderator Only</h2>
+        <p class="text-muted mt-2" style="font-size:0.93rem;">
+          Only <strong>Co-Founders</strong> and <strong>Senior Moderators</strong> can modify the official club links, contact email, Discord/Instagram/WhatsApp URLs, or Chess.com club sync settings.
+        </p>
+        <div class="card mt-3" style="padding:16px; background:var(--cream-50); display:grid; gap:8px; font-size:0.86rem; overflow-wrap:anywhere;">
+          <div><strong>Chess.com Club:</strong> <a href="https://www.chess.com/club/chai-and-checkmate" target="_blank" rel="noopener" class="text-teal">chess.com/club/chai-and-checkmate</a></div>
+          <div><strong>Email:</strong> <span class="mono">${escapeHtml(st.contact.email)}</span></div>
+          <div><strong>Reddit:</strong> <a href="${escapeHtml(st.contact.reddit)}" target="_blank" rel="noopener" class="text-teal">r/chaiandcheckmate</a></div>
+        </div>
+        <div class="flex-wrap mt-4" style="justify-content:flex-end; gap:8px;">
+          <button type="button" id="ro-signin-btn" class="btn btn-primary btn-sm">Sign In as Staff</button>
+        </div>
+      `, '520px');
+      const sb = document.getElementById('ro-signin-btn');
+      if (sb) sb.addEventListener('click', () => openAuthModal('signin'));
+      return;
+    }
+
     openModal(`
-      <span class="eyebrow ${isLive ? '' : 'amber'}">${isLive ? '● Live Chess.com Sync Active' : 'Official / Configurable Data'}</span>
-      <h2 class="mt-2" style="font-size:1.75rem;">Club Data & Live Sync</h2>
-      <p class="text-muted mt-1" style="font-size:0.92rem;">
-        Connect your official Chess.com club slug to pull live member ratings directly from Chess.com’s public API — no backend required.
+      <span class="eyebrow ${isLive ? '' : 'amber'}">${isLive ? '● Live Chess.com Sync Active' : 'Official Club Settings'}</span>
+      <h2 class="mt-2" style="font-size:1.75rem;">Club Data &amp; Official Links</h2>
+      <p class="text-muted mt-1" style="font-size:0.9rem;">
+        Accessible only to <strong>Co-Founders</strong> and <strong>Senior Moderators</strong>.
       </p>
 
       <div class="card mt-3" style="background:var(--cream-50); padding:18px;">
         <h3 style="font-size:1.05rem;">1. Live Chess.com Club Ratings</h3>
         <div class="form-group mt-2">
           <label class="form-label" for="sync-slug-input">Chess.com Club URL or Slug</label>
-          <input id="sync-slug-input" class="input" placeholder="e.g. chai-and-checkmate or https://www.chess.com/club/..." value="${escapeHtml(st.meta.chessComClubSlug)}" />
+          <input id="sync-slug-input" class="input" placeholder="chai-and-checkmate" value="${escapeHtml(st.meta.chessComClubSlug)}" />
           <small class="text-muted">Status: <strong>${escapeHtml(st.meta.dataMode.toUpperCase())}</strong> • Last synced: ${escapeHtml(lastSync)}</small>
         </div>
         <div id="sync-status" class="text-teal" style="font-size:0.85rem; font-weight:700; min-height:20px;"></div>
@@ -112,13 +134,13 @@
       </div>
 
       <div class="card mt-3" style="background:var(--cream-50); padding:18px;">
-        <h3 style="font-size:1.05rem;">2. Contact Email & Club Links</h3>
+        <h3 style="font-size:1.05rem;">2. Official Contact &amp; Social Links</h3>
         <div class="form-group mt-2">
           <label class="form-label" for="cfg-email">Club Contact Email</label>
-          <input id="cfg-email" class="input" placeholder="hello@yourdomain.com" value="${escapeHtml(st.contact.email.startsWith('Configure') ? '' : st.contact.email)}" />
+          <input id="cfg-email" class="input" placeholder="chai.n.checkmate@gmail.com" value="${escapeHtml(st.contact.email || '')}" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="cfg-whatsapp">WhatsApp Invite URL (optional)</label>
+          <label class="form-label" for="cfg-whatsapp">WhatsApp Invite URL</label>
           <input id="cfg-whatsapp" class="input" placeholder="https://chat.whatsapp.com/..." value="${escapeHtml(st.contact.whatsappUrl || '')}" />
         </div>
         <div class="grid-2" style="gap:10px;">
@@ -127,15 +149,19 @@
             <input id="cfg-insta" class="input" placeholder="https://instagram.com/..." value="${escapeHtml(st.contact.instagramUrl || '')}" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="cfg-yt">YouTube / Discord URL</label>
-            <input id="cfg-yt" class="input" placeholder="https://youtube.com/..." value="${escapeHtml(st.contact.youtubeUrl || '')}" />
+            <label class="form-label" for="cfg-discord">Discord URL</label>
+            <input id="cfg-discord" class="input" placeholder="https://discord.gg/..." value="${escapeHtml(st.contact.discordUrl || '')}" />
           </div>
         </div>
-        <button id="btn-save-links" class="btn btn-primary btn-sm">Save Links</button>
+        <div class="form-group">
+          <label class="form-label" for="cfg-reddit">Reddit URL</label>
+          <input id="cfg-reddit" class="input" placeholder="https://www.reddit.com/r/chaiandcheckmate/..." value="${escapeHtml(st.contact.reddit || '')}" />
+        </div>
+        <button id="btn-save-links" class="btn btn-primary btn-sm">Save Official Links</button>
       </div>
 
       <div class="flex-between mt-3" style="font-size:0.82rem; color:var(--ink-muted);">
-        <span>Permanent changes can also be edited in <span class="code-pill">assets/js/data.js</span>.</span>
+        <span>Changes sync across devices via Supabase.</span>
         <button id="btn-export-json" class="btn btn-outline btn-sm">Export JSON</button>
       </div>
     `, '620px');
@@ -168,23 +194,26 @@
       const email = document.getElementById('cfg-email').value.trim();
       const wa = document.getElementById('cfg-whatsapp').value.trim();
       const ig = document.getElementById('cfg-insta').value.trim();
-      const yt = document.getElementById('cfg-yt').value.trim();
+      const dc = document.getElementById('cfg-discord').value.trim();
+      const rd = document.getElementById('cfg-reddit').value.trim();
       const updatedMedia = cur.media.map(m => {
-        if (m.platform === 'WhatsApp Community' && wa) return Object.assign({}, m, { url: wa, status: 'Active Link', statusType: 'teal', handle: 'Official Community Invite', cta: 'Join WhatsApp' });
-        if (m.platform === 'Instagram' && ig) return Object.assign({}, m, { url: ig, status: 'Active Link', statusType: 'teal', handle: ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '@').replace(/\/$/, ''), cta: 'Open Instagram' });
-        if (m.platform === 'YouTube / Twitch' && yt) return Object.assign({}, m, { url: yt, status: 'Active Link', statusType: 'teal', handle: 'Club Channel', cta: 'Open Channel' });
+        if (m.platform === 'WhatsApp Community' && wa) return Object.assign({}, m, { url: wa });
+        if (m.platform === 'Instagram' && ig) return Object.assign({}, m, { url: ig });
+        if (m.platform === 'Discord Server' && dc) return Object.assign({}, m, { url: dc });
+        if (m.platform === 'Reddit Community' && rd) return Object.assign({}, m, { url: rd });
         return m;
       });
       window.CCData.saveOverrides({
         contact: Object.assign({}, cur.contact, {
           email: email || cur.contact.email,
-          whatsappUrl: wa,
-          instagramUrl: ig,
-          youtubeUrl: yt
+          whatsappUrl: wa || cur.contact.whatsappUrl,
+          instagramUrl: ig || cur.contact.instagramUrl,
+          discordUrl: dc || cur.contact.discordUrl,
+          reddit: rd || cur.contact.reddit
         }),
         media: updatedMedia
       });
-      toast('Club links saved to this browser.');
+      toast('Official club links saved!');
       closeModal();
     });
 
@@ -556,8 +585,8 @@
           <div>
             <h4>Connect</h4>
             <ul class="footer-links">
-              <li><a href="https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate" target="_blank" rel="noopener">Chess.com Club ↗</a></li>
-              <li><a href="https://www.reddit.com/r/PakistanChess/" target="_blank" rel="noopener">r/PakistanChess ↗</a></li>
+              <li><a href="https://www.chess.com/club/chai-and-checkmate" target="_blank" rel="noopener">Chess.com Club ↗</a></li>
+              <li><a href="https://www.reddit.com/r/chaiandcheckmate/s/T2rALavDid" target="_blank" rel="noopener">r/chaiandcheckmate ↗</a></li>
               <li><a href="media-contact.html">Media &amp; Brand Kit</a></li>
               <li><a href="media-contact.html#contact-form">Contact &amp; Join</a></li>
             </ul>

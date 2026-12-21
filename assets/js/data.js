@@ -18,7 +18,7 @@
    ============================================================================ */
 
 (function () {
-  const STORAGE_KEY = 'cc_club_overrides_v2';
+  const STORAGE_KEY = 'cc_club_overrides_v3';
 
   const DEFAULT_DATA = {
     meta: {
@@ -26,7 +26,7 @@
       chessComName: 'Chai AND Checkmate',
       tagline: 'Pakistani Chess Club',
       subtitle: 'Sip chai. Play sharp. Grow together.',
-      chessComClubSlug: '', // Set e.g. 'chai-and-checkmate' to enable 1-click Live Sync
+      chessComClubSlug: 'chai-and-checkmate',
       dataMode: 'manual',   // 'manual' | 'live'
       lastSyncedAt: null,
       currentMonthLabel: 'December 2026',
@@ -117,7 +117,7 @@
         specialty: 'Community Operations, Events & OTB Experience',
         bio: 'Co-founder and core organizer keeping Chai & Checkmate’s nightly tournaments, WhatsApp tier groups, and beginner coaching humming. Active in over-the-board Pakistani chess including the Sindh Olympics and inter-collegiate events.',
         highlights: ['Sindh Olympics & Inter-Collegiate OTB', 'Daily Tournament & Poll Coordinator', 'Beginner Outreach & Tier Management'],
-        chessComUrl: 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate'
+        chessComUrl: 'https://www.chess.com/club/chai-and-checkmate'
       }
     ],
 
@@ -135,78 +135,81 @@
     // Real club tournaments & results (added manually by Co-Founders / Senior Mods / Mods).
     tournaments: [],
 
-    // Media & Social Hub
+    // Official Media & Social Hub
     media: [
       {
         platform: 'Chess.com Club',
-        handle: 'Chai AND Checkmate',
+        handle: 'chai-and-checkmate',
         icon: '♟️',
-        status: 'Verified Hub',
+        status: 'Official Hub',
         statusType: 'teal',
         desc: 'Official home for our daily Rapid, Blitz, Bullet, and Freestyle tournaments, member ladder, and club matches.',
-        cta: 'Find on Chess.com',
-        url: 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate'
-      },
-      {
-        platform: 'Reddit Community',
-        handle: 'r/PakistanChess',
-        icon: '📣',
-        status: 'Announcements',
-        statusType: 'teal',
-        desc: 'Public community announcements, tournament recaps, and invitations connecting Pakistani chess players nationwide.',
-        cta: 'Visit Subreddit',
-        url: 'https://www.reddit.com/r/PakistanChess/'
+        cta: 'Join on Chess.com',
+        url: 'https://www.chess.com/club/chai-and-checkmate'
       },
       {
         platform: 'WhatsApp Community',
         handle: 'General • Rating Tiers • Girls-Only',
         icon: '💬',
-        status: 'Update Invite Link',
-        statusType: 'amber',
+        status: 'Official Invite',
+        statusType: 'teal',
         desc: 'Our daily heartbeat: tournament voting polls, pairing reminders, puzzle discussions, mentoring, and dedicated safe spaces.',
-        cta: 'Request Invite',
-        url: '#contact-form'
+        cta: 'Join WhatsApp',
+        url: 'https://chat.whatsapp.com/BssFkhCQQz8Ieu8K48AiiM'
       },
       {
         platform: 'Instagram',
-        handle: 'Add official @handle',
+        handle: '@chai.checkmate',
         icon: '📸',
-        status: 'Configurable',
-        statusType: 'amber',
-        desc: 'Monthly podium posters, tactic reels, tournament brackets, and club highlights. Set your link in Club Settings.',
-        cta: 'Configure Handle',
-        url: '#open-settings'
+        status: 'Official Page',
+        statusType: 'teal',
+        desc: 'Monthly podium posters, tactic reels, tournament brackets, and club highlights.',
+        cta: 'Open Instagram',
+        url: 'https://www.instagram.com/chai.checkmate?utm_source=ig_web_button_share_sheet&dmpr=ZDNlZDc0MzIxNw=='
+      },
+      {
+        platform: 'Discord Server',
+        handle: 'discord.gg/H6WdJacAZ',
+        icon: '🎧',
+        status: 'Official Server',
+        statusType: 'teal',
+        desc: 'Voice rooms for live arena commentary, team battles, and coaching study sessions.',
+        cta: 'Join Discord',
+        url: 'https://discord.gg/H6WdJacAZ'
+      },
+      {
+        platform: 'Reddit Community',
+        handle: 'r/chaiandcheckmate',
+        icon: '📣',
+        status: 'Official Subreddit',
+        statusType: 'teal',
+        desc: 'Official Chai & Checkmate announcements, tournament recaps, puzzles, and community discussions.',
+        cta: 'Visit Subreddit',
+        url: 'https://www.reddit.com/r/chaiandcheckmate/s/T2rALavDid'
       },
       {
         platform: 'YouTube / Twitch',
         handle: 'Add channel link',
         icon: '🎥',
-        status: 'Configurable',
+        status: 'Optional',
         statusType: 'amber',
         desc: 'Streamed finals, founder game reviews, opening traps, and occasional community simuls.',
         cta: 'Configure Channel',
         url: '#open-settings'
-      },
-      {
-        platform: 'Discord Server',
-        handle: 'Optional voice hub',
-        icon: '🎧',
-        status: 'Configurable',
-        statusType: 'amber',
-        desc: 'Optional voice rooms for live arena commentary, team battles, and coaching study sessions.',
-        cta: 'Configure Server',
-        url: '#open-settings'
       }
     ],
 
-    // Configurable Contact Info (never invents fake private details!)
+    // Official Contact Info (editable only by Co-Founder & Senior Moderator)
     contact: {
-      email: 'Configure club email in Settings',
-      whatsappNote: 'WhatsApp invite link shared after joining or via MOD verification (keeps bots & spammers out!).',
+      email: 'chai.n.checkmate@gmail.com',
+      whatsappUrl: 'https://chat.whatsapp.com/BssFkhCQQz8Ieu8K48AiiM',
+      instagramUrl: 'https://www.instagram.com/chai.checkmate?utm_source=ig_web_button_share_sheet&dmpr=ZDNlZDc0MzIxNw==',
+      discordUrl: 'https://discord.gg/H6WdJacAZ',
+      whatsappNote: 'Join our official WhatsApp community directly for nightly polls, pairing reminders, and tier groups.',
       timezone: 'Pakistan Standard Time (PKT, UTC+5)',
       peakHours: 'Nightly tournaments typically 8:30 PM – 11:30 PM PKT',
-      chessComSearch: 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate',
-      reddit: 'https://www.reddit.com/r/PakistanChess/'
+      chessComSearch: 'https://www.chess.com/club/chai-and-checkmate',
+      reddit: 'https://www.reddit.com/r/chaiandcheckmate/s/T2rALavDid'
     },
 
     highlightsReel: [
@@ -542,7 +545,7 @@
       rated: !!tourn.rated,
       isSample: false,
       notes: String(tourn.notes || '').trim(),
-      url: String(tourn.url || 'https://www.chess.com/clubs/search?q=Chai%20AND%20Checkmate').trim(),
+      url: String(tourn.url || 'https://www.chess.com/club/chai-and-checkmate').trim(),
       results: Array.isArray(tourn.results) ? tourn.results : (existing ? existing.results : [])
     };
     if (!record.title) throw new Error('Tournament title is required.');

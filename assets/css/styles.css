@@ -709,6 +709,9 @@ h1, h2, h3, h4 {
   padding: 24px;
   box-shadow: var(--shadow-card);
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card:hover {
