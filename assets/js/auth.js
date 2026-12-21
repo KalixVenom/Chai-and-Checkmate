@@ -224,16 +224,10 @@
     return ROLE_META[role] || ROLE_META.member;
   }
 
-  // Email OTP delivery config (auto-uses /api/send-otp on Vercel production)
-  function isLocalHost() {
-    const proto = (window.location && window.location.protocol) || 'file:';
-    const host = (window.location && window.location.hostname) || '';
-    return proto === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '';
-  }
-
+  // Email OTP delivery config (defaults to EmailJS; falls back to Demo Preview if keys aren't set yet)
   function getEmailConfig() {
     const defaults = {
-      provider: isLocalHost() ? 'demo' : 'endpoint',
+      provider: 'emailjs',
       endpointUrl: '/api/send-otp',
       emailJsServiceId: '',
       emailJsTemplateId: '',

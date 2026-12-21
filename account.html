@@ -265,15 +265,15 @@
               <div class="card" style="padding:26px;">
                 <span class="eyebrow">📧 Email OTP Delivery (Vercel / Production)</span>
                 <h3 class="mt-2" style="font-size:1.35rem;">Connect Live Email Provider for OTP</h3>
-                <p class="text-muted mt-1" style="font-size:0.88rem;">In static Demo mode, OTP codes display right in the verification modal for testing. For real inbox delivery after deploying to Vercel, connect a serverless endpoint (<span class="code-pill">/api/send-otp</span> with Resend/SMTP) or <strong>EmailJS</strong>.</p>
+                <p class="text-muted mt-1" style="font-size:0.88rem;"><strong>EmailJS Direct</strong> is the default delivery option (no custom domain required). Use template variables <span class="code-pill">{{to_email}}</span>, <span class="code-pill">{{otp_code}}</span>, <span class="code-pill">{{purpose}}</span>, and <span class="code-pill">{{club_name}}</span>. Until the 3 EmailJS IDs are filled in, OTP codes show in the verification modal so you can sign in and configure them.</p>
                 <form id="email-cfg-form" class="mt-3">
                   <div class="grid-2" style="gap:12px;">
                     <div class="form-group">
                       <label class="form-label" for="ec-provider">Delivery Mode</label>
                       <select id="ec-provider" class="select">
-                        <option value="demo" ${emailCfg.provider === 'demo' ? 'selected' : ''}>Demo Preview (Show OTP in modal)</option>
+                        <option value="emailjs" ${emailCfg.provider === 'emailjs' ? 'selected' : ''}>EmailJS Direct (Default — No Domain Needed)</option>
                         <option value="endpoint" ${emailCfg.provider === 'endpoint' ? 'selected' : ''}>Custom API Endpoint (Vercel / Resend)</option>
-                        <option value="emailjs" ${emailCfg.provider === 'emailjs' ? 'selected' : ''}>EmailJS Direct</option>
+                        <option value="demo" ${emailCfg.provider === 'demo' ? 'selected' : ''}>Demo Preview (Show OTP in modal)</option>
                       </select>
                     </div>
                     <div class="form-group">
